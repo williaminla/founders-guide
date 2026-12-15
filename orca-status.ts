@@ -71,6 +71,8 @@ export function observe(
   publish: (snapshot: Snapshot, changed?: boolean) => void
 ) {
   let lastFocus: string | null = null
+  let slots = new Map<string, number>()
+  let nextSlot = 1
   let revision = 0
   let pending = false
   const options = { signal: ctx.signal, timeoutMs: 5000 }
@@ -122,11 +124,25 @@ export function observe(
       const checked = Date.now()
       const changed = key !== lastFocus
       lastFocus = key
+      const reports = project(result.agents, checked)
+      // Only unique, continuously observed sessions keep their local label.
+      const currentSlots = new Map<string, number>()
+      const ids = result.agents.map((row) => row.sessionId)
+      ids.forEach((id, index) => {
+        if (typeof id !== 'string' || !id.trim() || ids.indexOf(id) !== ids.lastIndexOf(id)) {
+          return
+        }
+        const token = JSON.stringify([result.agents[index].agent, id])
+        const slot = (!changed && slots.get(token)) || nextSlot++
+        currentSlots.set(token, slot)
+        reports[index].slot = slot
+      })
+      slots = currentSlots
       publish(
         {
           kind: 'ready',
           workspace: workspaceName(before.displayName),
-          agents: project(result.agents, checked),
+          agents: reports,
           checked
         },
         changed
@@ -148,7 +164,11 @@ export function observe(
   }
 
   ctx.subscriptions.push(
-    on('workspace.changed', () => void refresh(true)),
+    on('workspace.changed', () => {
+      lastFocus = null
+      slots.clear()
+      void refresh(true)
+    }),
     on('agent.status.changed', () => void refresh())
   )
   void refresh()

@@ -1,6 +1,7 @@
 export type Status = 'waiting' | 'blocked' | 'working' | 'done' | 'unknown'
 
 export type Report = {
+  slot?: number
   name: string
   status: Status
   since: number | null

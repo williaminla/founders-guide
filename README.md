@@ -6,6 +6,20 @@
 
 Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
 
+## Track your tasks
+
+Open **My tasks** in a selected workspace. Add up to ten short tasks and optionally link several to one numbered chat. Your checklist prioritizes decisions, then results to check, work in progress and new tasks. Only you can mark a task verified. No task is sent to an agent. If a chat becomes unidentifiable, its link clears without deleting the task.
+
+This is a temporary checklist. Copy important notes elsewhere before switching workspaces or closing the panel. Losing access also clears the list.
+
+## Start with one model
+
+Open **Walk me through Orca**. Start with **Explain like I’m 8**, **Builder** or **Advanced**. Practice on a booking form: pick a workspace, plan a change, assign one job per chat and check the result. The explanation level shapes the lessons and the messages below, not Orca’s own interface.
+
+**One model** is the default. New messages ask for a running list of completed work, next steps and decisions. If you have a second model, **Two models** asks for a review handoff instead. These are instructions you can edit before copying. The Guide does not inspect subscriptions or send anything.
+
+In **Agent updates**, give a chat a short task name when Orca provides a unique session ID. Check status and time against the actual chat first. Numbers are local to the Guide and do not identify Orca tabs. Names follow the chat as the list reorders. They are not inferred from transcripts or verified by Orca. They disappear when you switch workspaces, lose access, unload the panel or the session can no longer be uniquely identified.
+
 ## Try your first goal
 
 Open the book icon and find **What do you want to do?** Choose a goal to get model guidance, a message you can edit and a way to check the answer.

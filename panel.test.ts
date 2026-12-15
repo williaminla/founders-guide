@@ -42,6 +42,113 @@ function heading(view: TestPanel, text: string) {
 const goal = { label: 'What do you want to do?' }
 const message = { label: 'Message to copy' }
 
+test('manual tasks work without a chat and clear on loss of access', async () => {
+  const view = await show({ agents: [] })
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Try booking')
+  await view.press({ text: 'Add task' })
+  assert.ok(view.find({ text: 'Focus first: Try booking' }))
+  await view.press({ text: 'Remove from list' })
+  assert.equal(view.find({ text: /Try booking/ }), null)
+  await view.type({ label: 'New task' }, 'Check receipt')
+  await view.press({ text: 'Add task' })
+  view.host.respond('agents.list', () => {
+    throw hostError('timeout')
+  })
+  await view.emit('agent.status.changed', change)
+  view.host.respond('agents.list', { agents: [] })
+  await view.press({ text: 'Try again' })
+  assert.equal(JSON.stringify(view.tree()).includes('Check receipt'), false)
+  await view.unmount()
+})
+
+test('a single chat can cover two manual tasks without verifying either or sending labels', async () => {
+  const view = await show({ agents: [row('codex', 'working')] })
+  const board = { label: 'My tasks' }
+  await view.toggle(board)
+  const count = view.host.calls.length
+  for (const name of ['Checkout', 'Receipt']) {
+    await view.type({ label: 'New task' }, name)
+    await view.press({ text: 'Add task' })
+    await view.select({ label: `Chat for ${name}` }, '1')
+  }
+  await view.select({ label: 'My status for Receipt' }, 'stuck')
+  assert.ok(view.find({ text: 'Focus first: Receipt' }))
+  assert.equal(view.host.calls.length, count)
+  view.host.respond('agents.list', { agents: [row('codex', 'done')] })
+  await view.emit('agent.status.changed', change)
+  assert.equal(view.findAll({ type: 'Text', text: /finished, not verified/ }).length, 2)
+  assert.equal(view.find({ label: 'My status for Receipt' })?.props.value, 'stuck')
+  await view.select({ label: 'My status for Receipt' }, 'done')
+  assert.ok(view.find({ text: 'Focus first: Checkout' }))
+  assert.equal(JSON.stringify(view.host.calls).includes('Receipt'), false)
+  const next = { ...workspace, workspaceId: 'another' }
+  view.host.respond('workspace.readContext', next)
+  await view.emit('workspace.changed', { context: next })
+  assert.equal(JSON.stringify(view.tree()).includes('Receipt'), false)
+  await view.unmount()
+})
+
+test('same-agent labels follow sessions, never list positions, and disappear on loss of identity', async () => {
+  const a = { ...row('codex', 'working'), sessionId: 'private-a' }
+  const b = { ...row('codex', 'working'), sessionId: 'private-b' }
+  const view = await show({ agents: [a, b] })
+  const fields = () => view.findAll({ type: 'Input' })
+  assert.equal(fields().length, 2)
+  await view.type(fields()[0], 'Booking form')
+  await view.type(fields()[1], 'Test ideas')
+  view.host.respond('agents.list', { agents: [a, { ...b, state: 'waiting' }] })
+  await view.emit('agent.status.changed', change)
+  assert.deepEqual(
+    fields().map((x) => x.props.value),
+    ['Test ideas', 'Booking form']
+  )
+  assert.ok(view.find({ type: 'Text', text: 'Your task: Test ideas' }))
+  await view.press({ label: 'Refresh status' })
+  assert.equal(fields()[0].props.value, 'Test ideas')
+  assert.equal(JSON.stringify(view.host.calls).includes('Test ideas'), false)
+  assert.equal(JSON.stringify(view.tree()).includes('private-'), false)
+  view.host.respond('agents.list', { agents: [a, a, { ...b, sessionId: null }] })
+  await view.emit('agent.status.changed', change)
+  assert.equal(fields().length, 0)
+  view.host.respond('agents.list', { agents: [a, b] })
+  await view.emit('agent.status.changed', change)
+  assert.deepEqual(
+    fields().map((x) => x.props.value),
+    ['', '']
+  )
+  await view.type(fields()[0], 'One workspace only')
+  const next = { ...workspace, workspaceId: 'new' }
+  view.host.respond('workspace.readContext', next)
+  await view.emit('workspace.changed', { context: next })
+  assert.equal(fields()[0].props.value, '')
+  assert.deepEqual(view.persisted, { plugin: {}, workspace: {}, storage: {} })
+  await view.unmount()
+})
+
+test('coach starts with one model and teaches without sending or modifying edited drafts', async () => {
+  const view = await show({ agents: [] })
+  const count = view.host.calls.length
+  await view.toggle({ label: 'Walk me through Orca' })
+  assert.ok(view.find({ type: 'Text', text: /One model is enough/ }))
+  assert.ok(view.find({ type: 'Text', text: /workbench/ }))
+  await view.press({ text: 'Next step' })
+  assert.ok(view.find({ type: 'Text', text: /Open one helper/ }))
+  await view.select(goal, 'plan')
+  assert.ok(String(view.find(message)?.props.value).includes('everyday words'))
+  await view.type(message, 'My draft', { replace: true })
+  await view.select({ label: 'My setup' }, 'two')
+  await view.select({ label: 'How should I explain it?' }, 'advanced')
+  await view.select({ label: 'Practice: improve a booking form' }, '3')
+  assert.ok(view.find({ type: 'Text', text: /second only/ }))
+  assert.ok(view.find({ type: 'Text', text: /regression coverage/ }))
+  assert.equal(view.find(message)?.props.value, 'My draft')
+  await view.select(goal, 'quality')
+  assert.ok(String(view.find(message)?.props.value).includes('second reviewer'))
+  assert.equal(view.host.calls.length, count)
+  await view.unmount()
+})
+
 test('all seven goals provide editable advice and a check without sending or storing a draft', async () => {
   const view = await show({ agents: [] }, null)
   const count = view.host.calls.length

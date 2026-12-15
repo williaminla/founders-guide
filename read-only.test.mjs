@@ -17,12 +17,19 @@ test('one panel, two read grants, no worker, commands, hooks or background contr
 })
 
 test('runtime dependencies and host calls stay within the status-only boundary', () => {
-  const sources = ['briefing.ts', 'panel.tsx', 'orca-status.ts'].map(source)
+  const sources = ['briefing.ts', 'panel.tsx', 'orca-status.ts', 'coach.tsx', 'task-board.tsx'].map(
+    source
+  )
   const runtime = sources.join('\n')
   assert.deepEqual([...runtime.matchAll(/from ['"]([^'"]+)['"]/g)].map((m) => m[1]).sort(), [
     './briefing',
     './briefing',
+    './briefing',
+    './coach',
     './orca-status',
+    './task-board',
+    'orca',
+    'orca',
     'orca',
     'orca'
   ])

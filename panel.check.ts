@@ -23,6 +23,18 @@ function scenario(...states: string[]) {
 }
 
 export default defineCheck({
+  morning: {
+    results: scenario('working'),
+    persisted: {
+      workspace: {
+        checklist: [
+          { title: 'Test the booking form', stage: 'review' },
+          { title: 'Choose a cancellation policy', stage: 'stuck' },
+          { title: 'Confirm the email layout', stage: 'done' }
+        ]
+      }
+    }
+  },
   decision: { results: scenario('working', 'blocked', 'done') },
   review: { results: scenario('done'), theme: 'dark' },
   working: { results: scenario('working') },

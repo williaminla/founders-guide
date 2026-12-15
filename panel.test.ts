@@ -42,6 +42,124 @@ function heading(view: TestPanel, text: string) {
 const goal = { label: 'What do you want to do?' }
 const message = { label: 'Message to copy' }
 
+test('daily briefing reads the saved snapshot before restore and removes reopened wins', async () => {
+  const view = await show({ agents: [] })
+  heading(view, 'Daily briefing')
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Try a booking')
+  await view.press({ text: 'Add task' })
+  await view.select({ label: 'My status for Try a booking' }, 'done')
+  assert.ok(view.find({ text: 'Today: Try a booking' }))
+  await view.press({ text: 'Save checklist' })
+  const persisted = view.persisted
+  await view.unmount()
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const again = await mount(panel, { host, persisted })
+  assert.ok(again.find({ text: /Last saved checklist/ }))
+  assert.ok(again.find({ text: 'Today: Try a booking' }))
+  await again.toggle({ label: 'My tasks' })
+  await again.press({ text: 'Restore checklist' })
+  await again.press({ text: 'Reopen' })
+  assert.equal(again.find({ text: 'Today: Try a booking' }), null)
+  assert.ok(again.find({ text: /as a customer before marking/ }))
+  assert.equal(JSON.stringify(host.calls).includes('Try a booking'), false)
+  await again.unmount()
+})
+
+test('an invalid saved status cannot become verified or display its title', async () => {
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const view = await mount(panel, {
+    host,
+    persisted: { workspace: { checklist: [{ title: 'private-example', stage: 'bad' }] } }
+  })
+  await view.toggle({ label: 'My tasks' })
+  assert.ok(view.find({ text: /Saved list unreadable/ }))
+  assert.equal(view.find({ text: 'Restore checklist' }), null)
+  assert.equal(JSON.stringify(view.tree()).includes('private-example'), false)
+  await view.unmount()
+})
+
+test('save only an explicit checklist snapshot, restore separately and forget without losing open tasks', async () => {
+  const view = await show({ agents: [row('codex', 'working')] })
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Review booking')
+  await view.press({ text: 'Add task' })
+  await view.select({ label: 'Chat for Review booking' }, '1')
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.select({ label: 'Review booking' }, 'partner')
+  await view.type({ label: 'Shared goal' }, 'private-goal')
+  assert.deepEqual(view.persisted.workspace, {})
+  await view.press({ text: 'Save checklist' })
+  await view.press({ text: 'Mark started' })
+  assert.deepEqual(view.persisted.workspace, {
+    checklist: [{ title: 'Review booking', stage: 'next' }]
+  })
+  await view.press({ text: 'Replace saved list' })
+  const persisted = view.persisted
+  await view.unmount()
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const again = await mount(panel, { host, persisted })
+  await again.toggle({ label: 'My tasks' })
+  await again.press({ text: 'Restore checklist' })
+  assert.equal(again.find({ label: 'My status for Review booking' })?.props.value, 'active')
+  await again.press({ text: 'Clear saved copy' })
+  assert.deepEqual(again.persisted.workspace, { checklist: [] })
+  assert.ok(again.find({ text: 'Review booking' }))
+  await again.unmount()
+})
+
+test('only manual milestones advance the board and reopening clears success', async () => {
+  const view = await show({ agents: [] })
+  await view.toggle({ label: 'My tasks' })
+  const count = view.host.calls.length
+  const progress = () => view.find({ type: 'Progress' })?.props.value
+  const success = () => view.find({ type: 'Text', text: /You verified everything/ })
+  assert.equal(progress(), undefined)
+  await view.type({ label: 'New task' }, 'Test booking')
+  await view.press({ text: 'Add task' })
+  assert.equal(progress(), 0)
+  await view.press({ text: 'Mark started' })
+  assert.equal(progress(), 50)
+  assert.equal(success(), null)
+  await view.press({ type: 'Button', text: 'I verified it' })
+  assert.equal(progress(), 100)
+  assert.ok(success())
+  await view.press({ text: 'Reopen' })
+  assert.equal(progress(), 50)
+  assert.equal(success(), null)
+  assert.equal(view.host.calls.length, count)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('partner handoff includes only chosen tasks and never sends anything', async () => {
+  const view = await show({ agents: [] })
+  const count = view.host.calls.length
+  await view.toggle({ label: 'My tasks' })
+  for (const name of ['Private idea', 'Test booking']) {
+    await view.type({ label: 'New task' }, name)
+    await view.press({ text: 'Add task' })
+  }
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.type({ label: 'Shared goal' }, 'Launch bookings')
+  await view.select({ label: 'Test booking' }, 'partner')
+  await view.press({ text: 'Prepare handoff' })
+  const field = { label: 'Review before sharing' }
+  const draft = String(view.find(field)?.props.value)
+  assert.ok(draft.includes('Partner: Test booking'))
+  assert.equal(draft.includes('Private idea'), false)
+  await view.select({ label: 'Test booking' }, 'skip')
+  assert.equal(view.find(field), null)
+  assert.equal(view.host.calls.length, count)
+  await view.unmount()
+})
+
 test('manual tasks work without a chat and clear on loss of access', async () => {
   const view = await show({ agents: [] })
   await view.toggle({ label: 'My tasks' })

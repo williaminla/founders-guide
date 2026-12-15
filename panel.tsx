@@ -22,7 +22,7 @@ import {
 import { brief, needsInput, type Status } from './briefing'
 import { observe, type Snapshot } from './orca-status'
 import { Coach, teachingStyle } from './coach'
-import { TaskBoard, resetBoard, syncBoard } from './task-board'
+import { BuildTogether, DailyBriefing, TaskBoard, resetBoard, syncBoard } from './task-board'
 
 const snapshot = atom<Snapshot>({ kind: 'loading' })
 const choice = atom('')
@@ -280,8 +280,10 @@ export default function Panel() {
           onPress={refresh}
         />
       </Row>
+      <DailyBriefing agents={guide.agents} />
+      <TaskBoard agents={guide.agents} />
       <Stack gap="sm">
-        <Heading level={1}>{guide.title}</Heading>
+        <Heading level={2}>{guide.title}</Heading>
         {firstSlot && taskNames[firstSlot] && (
           <Text weight="medium">Your task: {taskNames[firstSlot]}</Text>
         )}
@@ -296,7 +298,7 @@ export default function Panel() {
           <Text>“{guide.question}”</Text>
         </Box>
       )}
-      <TaskBoard agents={guide.agents} />
+      <BuildTogether />
       <Coach />
       <TaskGuide />
       <OpenAgent expanded={guide.agents.length === 0} />

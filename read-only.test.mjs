@@ -37,8 +37,9 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     [...runtime.matchAll(/host\.call\(['"]([^'"]+)/g)].map((m) => m[1]),
     ['workspace.readContext', 'agents.list', 'workspace.readContext']
   )
+  assert.equal(runtime.match(/persist:\s*'workspace'/g)?.length, 1)
   assert.doesNotMatch(
-    runtime,
+    runtime.replace(/persist:\s*'workspace'/, ''),
     /\b(?:import\s*\(|require\s*\(|fetch|WebSocket|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|persist|storage|secrets|settings\.set|shell\.|files\.|plugin\.|process\.|console\.)/
   )
 })

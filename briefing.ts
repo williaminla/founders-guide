@@ -9,6 +9,75 @@ export type Report = {
 
 const priority = { blocked: 0, waiting: 0, unknown: 1, done: 2, working: 3 }
 
+export type ChecklistEntry = { title: string; stage: string; verifiedDay?: string }
+
+export function dayKey(date = new Date()) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')
+  ].join('-')
+}
+
+export function focusTask<T extends ChecklistEntry>(tasks: readonly T[]) {
+  return ['stuck', 'review', 'active', 'next']
+    .map((stage) => tasks.find((t) => t.stage === stage))
+    .find(Boolean)
+}
+
+export function dailyBrief(
+  tasks: readonly ChecklistEntry[],
+  agents: readonly Report[],
+  now = new Date()
+) {
+  const today = dayKey(now)
+  const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
+  const names = (rows: readonly ChecklistEntry[]) => rows.map((t) => t.title).join('; ')
+  const done = tasks.filter((t) => t.stage === 'done')
+  const verified = done.filter((t) => t.verifiedDay === today)
+  const prior = done.filter((t) => t.verifiedDay === yesterday)
+  const other = done.filter((t) => t.verifiedDay !== today && t.verifiedDay !== yesterday)
+  const stuck = tasks.filter((t) => t.stage === 'stuck')
+  const open = tasks.filter((t) => t.stage !== 'done' && t.stage !== 'stuck')
+  const guide = brief(agents)
+  const waiting = guide.agents.filter(needsInput)
+  const focus = focusTask(tasks)
+  const blockers = []
+  if (waiting.length) {
+    blockers.push(`${guide.title}. Check the original chat for the reason.`)
+  }
+  if (stuck.length) {
+    blockers.push(`Decision needed: ${names(stuck)}.`)
+  }
+  let next = guide.next
+  if (!waiting.length && guide.agents[0]?.status !== 'unknown') {
+    if (focus?.stage === 'stuck') {
+      next = `For “${focus.title}”, name the decision and who can make it.`
+    } else if (focus?.stage === 'review') {
+      next = `Try “${focus.title}” as a customer before marking it verified.`
+    } else if (guide.agents[0]?.status !== 'done') {
+      if (focus?.stage === 'active') {
+        next = `Continue “${focus.title}”. Check what already works before starting another chat.`
+      } else if (focus) {
+        next = `Start “${focus.title}”. Write one sentence about what success looks like.`
+      } else if (!agents.length) {
+        next = tasks.length
+          ? 'Your checklist is clear. Pick the next customer problem to solve.'
+          : 'Open My tasks and add one thing you want to finish today.'
+      }
+    }
+  }
+  return {
+    today,
+    next,
+    accomplished: names(verified),
+    yesterday: names(prior),
+    other: names(other),
+    unfinished: names(open),
+    blocked: blockers.join(' ')
+  }
+}
+
 export function needsInput(agent: Report): boolean {
   return agent.status === 'blocked' || agent.status === 'waiting'
 }

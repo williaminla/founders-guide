@@ -1,6 +1,35 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { brief } from './briefing.ts'
+import { brief, dailyBrief } from './briefing.ts'
+
+test('local midnight moves verified work to yesterday without dating legacy tasks', () => {
+  const tasks = [
+    { title: 'Receipts', stage: 'done', verifiedDay: '2026-12-31' },
+    { title: 'Old task', stage: 'done' }
+  ]
+  const before = dailyBrief(tasks, [], new Date(2026, 11, 31, 23, 59))
+  const after = dailyBrief(tasks, [], new Date(2027, 0, 1, 0, 1))
+  assert.equal(before.accomplished, 'Receipts')
+  assert.equal(after.accomplished, '')
+  assert.equal(after.yesterday, 'Receipts')
+  assert.equal(after.other, 'Old task')
+})
+
+test('a waiting agent takes priority without hiding manual decisions or claiming completion', () => {
+  const tasks = [
+    { title: 'Checkout', stage: 'active' },
+    { title: 'Pricing', stage: 'stuck' }
+  ]
+  const day = dailyBrief(tasks, [
+    { name: 'Codex', status: 'blocked', since: 1 },
+    { name: 'Agent', status: 'done', since: 2 }
+  ])
+  assert.match(day.next, /waiting Codex/)
+  assert.match(day.blocked, /Pricing/)
+  assert.equal(day.accomplished, '')
+  assert.equal(day.unfinished, 'Checkout')
+  assert.match(dailyBrief(tasks, []).next, /Pricing/)
+})
 
 test('the oldest decision takes priority over a completed change', () => {
   const result = brief([

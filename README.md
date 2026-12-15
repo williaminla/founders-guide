@@ -6,11 +6,17 @@
 
 Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
 
+## Start with your daily briefing
+
+Open Founder’s Guide in the workspace you want to review. The briefing starts with one next step, then shows what you verified today and yesterday, unfinished tasks and reported blockers. Only your own verification counts. Older undated entries stay separate. Reopening a task removes it from the verified list.
+
+With no active checklist, the briefing can show your last saved snapshot before you restore it. Save changes before closing. The summary is based on the current list, not a history of deleted tasks, commits or chats. Use Refresh status after leaving the panel open overnight.
+
 ## Track your tasks
 
 Open **My tasks** in a selected workspace. Add up to ten short tasks and optionally link several to one numbered chat. Your checklist prioritizes decisions, then results to check, work in progress and new tasks. Only you can mark a task verified. No task is sent to an agent. If a chat becomes unidentifiable, its link clears without deleting the task.
 
-This is a temporary checklist. Copy important notes elsewhere before switching workspaces or closing the panel. Losing access also clears the list.
+Your list starts temporary. **Save checklist** keeps a snapshot of task names, statuses and verification dates in Orca for this workspace. Use **Restore checklist** on an empty board, **Replace saved list** to update the snapshot or **Clear saved copy** to forget it without changing the open board. Chat links, owners, goals and drafts are never saved. Leave out sensitive information.
 
 ## Start with one model
 
@@ -45,7 +51,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.2.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.2.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.4.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.4.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
@@ -69,7 +75,7 @@ The selected workspace is checked before and after each list read. Events trigge
 
 ## Privacy and boundaries
 
-Orca supplies context and status metadata. Only a bounded workspace label, known agent names, statuses and times reach the visible briefing. Workspace or terminal identifiers are compared in memory only. Branches, titles, task text, session IDs and raw errors are not displayed. No worker, persistent storage, analytics, transcript or terminal-content access, provider requests, commands, approvals or project changes. This version has no AI chat.
+Orca supplies context and status metadata. Only a bounded workspace label, known agent names, statuses and times reach the visible briefing. Workspace or terminal identifiers are compared in memory only. Branches, agent titles, agent task text, session IDs and raw errors are not displayed. Only a checklist you explicitly save is retained. No worker, analytics, transcript or terminal-content access, provider requests, commands, approvals or project changes. This version has no AI chat.
 
 `briefing.ts` contains the portable decision rules. `orca-status.ts` is the Orca reader. `panel.tsx` renders native Orca controls.
 

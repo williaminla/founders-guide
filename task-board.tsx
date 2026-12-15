@@ -2,7 +2,6 @@ import {
   atom,
   Button,
   Collapsible,
-  Heading,
   Input,
   Progress,
   read,
@@ -11,12 +10,20 @@ import {
   Separator,
   set,
   Stack,
-  Text,
-  Textarea
+  Text
 } from 'orca'
-import { dailyBrief, dayKey, focusTask, type ChecklistEntry, type Report } from './briefing'
+import {
+  dailyBrief,
+  dayKey,
+  focusTask,
+  sharedAreas,
+  type ChecklistEntry,
+  type Report
+} from './briefing'
 
-const stages = [
+import { keep, saving } from './workspace-save'
+
+export const stages = [
   { value: 'next', label: 'To do' },
   { value: 'active', label: 'In progress' },
   { value: 'stuck', label: 'Needs a decision' },
@@ -24,15 +31,17 @@ const stages = [
   { value: 'done', label: 'I verified it' }
 ]
 
-type Task = ChecklistEntry & { id: number; slot?: number; owner?: string }
-const owners = [
+type Task = ChecklistEntry & { id: number; slot?: number; owner?: string; area?: string }
+export const owners = [
   { value: 'me', label: 'Me' },
   { value: 'partner', label: 'Partner' },
   { value: 'both', label: 'Decide together' }
 ]
-const sharedGoal = atom('')
-const preview = atom<string | null>(null)
-const items = atom<Task[]>([])
+export const sharedGoal = atom('')
+export const tester = atom('unassigned')
+export const expected = atom('')
+export const preview = atom<string | null>(null)
+export const items = atom<Task[]>([])
 type SavedTask = ChecklistEntry
 const saved = atom<SavedTask[]>('checklist', [], { persist: 'workspace' })
 
@@ -61,11 +70,67 @@ function validList(value: unknown): value is SavedTask[] {
 const title = atom('')
 let sequence = 0
 
-export function resetBoard() {
+type Day = { day: string; done: string[]; open: number; blocked: number }
+const history = atom<Day[]>('briefings', [], { persist: 'workspace' })
+const removed = atom<SavedTask[]>('removed', [], { persist: 'workspace' })
+function previousDays() {
+  const days = read(history)
+  return Array.isArray(days)
+    ? days
+        .filter(
+          (d) =>
+            d &&
+            typeof d.day === 'string' &&
+            /^\d{4}-\d{2}-\d{2}$/.test(d.day) &&
+            Array.isArray(d.done) &&
+            d.done.length <= 10 &&
+            d.done.every((v: unknown) => typeof v === 'string' && v.length <= 60) &&
+            Number.isInteger(d.open) &&
+            Number.isInteger(d.blocked)
+        )
+        .slice(0, 7)
+    : []
+}
+function record() {
+  if (!saving() || !validList(read(saved))) {
+    return
+  }
+  const rows = snapshot(read(items))
+  const day = dayKey()
+  const done = rows.filter((t) => t.verifiedDay === day).map((t) => t.title)
+  const open = rows.filter((t) => t.stage !== 'done').length
+  const blocked = rows.filter((t) => t.stage === 'stuck').length
+  keep(saved, rows)
+  keep(
+    history,
+    [{ day, done, open, blocked }, ...previousDays().filter((d) => d.day !== day)].slice(0, 7)
+  )
+}
+export function resetBoard(clear = false) {
+  if (clear) {
+    keep(saved, [])
+    keep(history, [])
+    keep(removed, [])
+  }
+  const old = saving() ? read(saved) : []
   set(sharedGoal, '')
+  resetTest()
   set(preview, null)
-  set(items, [])
+  set(items, validList(old) ? snapshot(old).map((t) => ({ ...t, id: ++sequence })) : [])
   set(title, '')
+}
+
+export function resetTest() {
+  set(tester, 'unassigned')
+  set(expected, '')
+  set(preview, null)
+}
+
+export function coordination(tasks: Task[]) {
+  const areas = sharedAreas(tasks.filter((t) => t.stage !== 'done'))
+  return areas.length
+    ? `You both have tasks in ${areas.join(', ')}. Agree who edits first and who checks the result.`
+    : ''
 }
 
 export function syncBoard(agents: Report[]) {
@@ -76,7 +141,7 @@ export function syncBoard(agents: Report[]) {
   )
 }
 
-function update(id: number, patch: Partial<Task>) {
+export function update(id: number, patch: Partial<Task>) {
   set(preview, null)
   if (patch.stage) {
     patch.verifiedDay = patch.stage === 'done' ? dayKey() : undefined
@@ -85,22 +150,20 @@ function update(id: number, patch: Partial<Task>) {
     items,
     read(items).map((t) => (t.id === id ? { ...t, ...patch } : t))
   )
+  if (patch.stage) {
+    record()
+  }
 }
 
 export function DailyBriefing({ agents }: { agents: Report[] }) {
   const tasks = read(items)
-  const copy = read(saved)
-  const fromSaved = !tasks.length && validList(copy) && copy.length > 0
-  const list = fromSaved ? copy : tasks
-  const day = dailyBrief(list, agents)
+  const days = saving() ? previousDays() : []
+  const day = dailyBrief(tasks, agents)
   return (
     <Stack gap="sm">
-      <Heading level={1}>Daily briefing</Heading>
       <Text muted size="xs">
-        {day.today} · {fromSaved ? 'Last saved checklist' : 'Current checklist'} and Orca status
+        {day.today} · Current checklist and Orca status
       </Text>
-      <Text weight="semibold">What to do next</Text>
-      <Text size="md">{day.next}</Text>
       <Stack gap="xs">
         <Text weight="medium">What you verified</Text>
         <Text>
@@ -116,12 +179,21 @@ export function DailyBriefing({ agents }: { agents: Report[] }) {
         <Text weight="medium">What needs your attention</Text>
         <Text>{day.blocked || 'No blockers reported. Some work may not be visible.'}</Text>
       </Stack>
-      {fromSaved && (
-        <Text muted size="xs">
-          Open My tasks and restore the list to update it.
-        </Text>
+      {days.length > 0 && (
+        <Collapsible title="Checklist history">
+          <Text muted size="xs">
+            Last seven days with task changes. Counts reflect the last edit each day, not agent
+            activity.
+          </Text>
+          {days.map((d) => (
+            <Text key={d.day}>
+              {d.day}: {d.open} open, {d.blocked} need a decision. Verified:{' '}
+              {d.done.join('; ') || 'none'}.
+            </Text>
+          ))}
+        </Collapsible>
       )}
-      {!validList(copy) && (
+      {saving() && !validList(read(saved)) && (
         <Text tone="warning">Couldn’t read the saved checklist. Check My tasks.</Text>
       )}
       <Separator />
@@ -129,87 +201,10 @@ export function DailyBriefing({ agents }: { agents: Report[] }) {
   )
 }
 
-export function BuildTogether() {
-  const tasks = read(items)
-  const goal = read(sharedGoal)
-  const draft = read(preview)
-  const selected = tasks.filter((t) => t.owner)
-  return (
-    <Collapsible title="Build Together · Preview">
-      <Stack gap="sm">
-        <Text>
-          Agree on one outcome. Pick an owner for each task you want to include. Nothing is sent or
-          synced.
-        </Text>
-        <Input
-          label="Shared goal"
-          value={goal}
-          placeholder="A customer can reschedule a booking"
-          maxLength={100}
-          onChange={(v) => {
-            set(sharedGoal, v.slice(0, 100))
-            set(preview, null)
-          }}
-        />
-        {!tasks.length && <Text>Add your first task in My tasks above.</Text>}
-        {tasks.map((t) => (
-          <Select
-            key={t.id}
-            label={t.title}
-            value={t.owner ?? 'skip'}
-            options={[{ value: 'skip', label: 'Leave out' }, ...owners]}
-            onChange={(v) => update(t.id, { owner: v === 'skip' ? undefined : v })}
-          />
-        ))}
-        <Button
-          size="sm"
-          disabled={!goal.trim() || !selected.length}
-          onPress={() => {
-            const lines = selected.map(
-              (t) =>
-                `- ${owners.find((o) => o.value === t.owner)?.label}: ${t.title} (${stages.find((s) => s.value === t.stage)?.label})`
-            )
-            set(
-              preview,
-              [
-                `Our goal: ${goal.trim()}`,
-                ...lines,
-                'Before we start: what depends on another task? What can we do separately?',
-                'Before we finish: who will test the result, and what should they see?'
-              ].join('\n')
-            )
-          }}
-        >
-          Prepare handoff
-        </Button>
-        {draft !== null && (
-          <Stack gap="xs">
-            <Textarea
-              label="Review before sharing"
-              rows={8}
-              maxLength={1600}
-              value={draft}
-              onChange={(v) => set(preview, v.slice(0, 1600))}
-            />
-            <Text muted size="xs">
-              Remove private details and copy manually. Changing the plan clears this draft.
-            </Text>
-            <Button size="sm" variant="outline" onPress={() => set(preview, null)}>
-              Discard draft
-            </Button>
-          </Stack>
-        )}
-      </Stack>
-    </Collapsible>
-  )
-}
-
 export function TaskBoard({ agents }: { agents: Report[] }) {
   const tasks = read(items)
-  const stored = read(saved)
-  const valid = validList(stored)
-  const hasCopy = valid && stored.length > 0
-  const matches = hasCopy && JSON.stringify(snapshot(tasks)) === JSON.stringify(snapshot(stored))
+  const trash = saving() ? read(removed) : []
+  const invalid = saving() && !validList(read(saved))
   const open = tasks.filter((t) => t.stage !== 'done')
   const verified = tasks.length - open.length
   const started = tasks.filter((t) => t.stage !== 'next').length
@@ -245,54 +240,31 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
         )}
         {next && <Text weight="medium">Focus first: {next.title}</Text>}
         <Text muted size="xs">
-          This list doesn’t start agents. Unsaved tasks can disappear when you leave. Keep private
-          details out.
+          This list doesn’t start agents. Keep private details out. Chat links and handoff choices
+          are temporary.
         </Text>
-        {(tasks.length > 0 || hasCopy || !valid) && (
-          <Stack gap="xs">
-            <Text size="xs" muted>
-              {!valid
-                ? 'Saved list unreadable. Clear the saved copy to start fresh.'
-                : matches
-                  ? 'Saved for this workspace. Chat links and partner choices are temporary.'
-                  : hasCopy
-                    ? `${stored.length} saved. Changes are not saved automatically.`
-                    : 'Optional: save names, statuses and verification dates in this Orca workspace.'}
-            </Text>
-            <Row wrap gap="xs">
-              {valid && tasks.length > 0 && !matches && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={() => set(saved, snapshot(read(items)))}
-                >
-                  {hasCopy ? 'Replace saved list' : 'Save checklist'}
-                </Button>
-              )}
-              {hasCopy && tasks.length === 0 && (
-                <Button
-                  size="sm"
-                  onPress={() => {
-                    const copy = read(saved)
-                    if (!read(items).length && validList(copy)) {
-                      set(
-                        items,
-                        snapshot(copy).map((t) => ({ ...t, id: ++sequence }))
-                      )
-                      set(preview, null)
-                    }
-                  }}
-                >
-                  Restore checklist
-                </Button>
-              )}
-              {(hasCopy || !valid) && (
-                <Button size="sm" variant="ghost" onPress={() => set(saved, [])}>
-                  Clear saved copy
-                </Button>
-              )}
-            </Row>
-          </Stack>
+        {invalid && (
+          <Text tone="warning">
+            Saved list unreadable. Clear workspace data before saving more tasks.
+          </Text>
+        )}
+        {validList(trash) && trash.length > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={full}
+            onPress={() => {
+              if (read(items).length >= 10) {
+                return
+              }
+              set(items, [...read(items), { ...snapshot(trash)[0], id: ++sequence }])
+              keep(removed, trash.slice(1))
+              set(preview, null)
+              record()
+            }}
+          >
+            Undo removal
+          </Button>
         )}
         {!full ? (
           <Stack gap="xs">
@@ -313,6 +285,7 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                 }
                 set(preview, null)
                 set(items, [...read(items), { id: ++sequence, title: value, stage: 'next' }])
+                record()
                 set(title, '')
               }}
             >
@@ -387,11 +360,18 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                   size="sm"
                   variant="ghost"
                   onPress={() => {
+                    if (!invalid) {
+                      keep(removed, snapshot([t, ...(validList(trash) ? trash : [])]).slice(0, 10))
+                    }
+                    if (t.owner && tasks.filter((item) => item.owner).length === 1) {
+                      resetTest()
+                    }
                     set(preview, null)
                     set(
                       items,
                       read(items).filter((item) => item.id !== t.id)
                     )
+                    record()
                   }}
                 >
                   Remove from list

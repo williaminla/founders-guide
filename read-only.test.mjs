@@ -17,17 +17,39 @@ test('one panel, two read grants, no worker, commands, hooks or background contr
 })
 
 test('runtime dependencies and host calls stay within the status-only boundary', () => {
-  const sources = ['briefing.ts', 'panel.tsx', 'orca-status.ts', 'coach.tsx', 'task-board.tsx'].map(
-    source
-  )
+  const sources = [
+    'briefing.ts',
+    'panel.tsx',
+    'orca-status.ts',
+    'coach.tsx',
+    'task-board.tsx',
+    'build-together.tsx',
+    'workspace-save.ts',
+    'privacy.tsx',
+    'mission-control.tsx'
+  ].map(source)
   const runtime = sources.join('\n')
   assert.deepEqual([...runtime.matchAll(/from ['"]([^'"]+)['"]/g)].map((m) => m[1]).sort(), [
     './briefing',
     './briefing',
     './briefing',
+    './build-together',
     './coach',
+    './mission-control',
     './orca-status',
+    './privacy',
     './task-board',
+    './task-board',
+    './task-board',
+    './workspace-save',
+    './workspace-save',
+    './workspace-save',
+    './workspace-save',
+    './workspace-save',
+    'orca',
+    'orca',
+    'orca',
+    'orca',
     'orca',
     'orca',
     'orca',
@@ -37,9 +59,14 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     [...runtime.matchAll(/host\.call\(['"]([^'"]+)/g)].map((m) => m[1]),
     ['workspace.readContext', 'agents.list', 'workspace.readContext']
   )
-  assert.equal(runtime.match(/persist:\s*'workspace'/g)?.length, 1)
+  const allowed =
+    /'(learning|checklist|briefings|removed|projectMemory)',\s*(?:\[\]|null),\s*\{\s*persist: 'workspace'\s*\}/g
+  assert.deepEqual(
+    [...runtime.matchAll(allowed)].map((m) => m[1]),
+    ['learning', 'checklist', 'briefings', 'removed', 'projectMemory']
+  )
   assert.doesNotMatch(
-    runtime.replace(/persist:\s*'workspace'/, ''),
+    runtime.replace(allowed, ''),
     /\b(?:import\s*\(|require\s*\(|fetch|WebSocket|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|persist|storage|secrets|settings\.set|shell\.|files\.|plugin\.|process\.|console\.)/
   )
 })

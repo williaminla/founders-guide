@@ -1,8 +1,29 @@
 import { atom, Button, Collapsible, read, Select, set, Stack, Text } from 'orca'
+import { keep, saving } from './workspace-save'
 
 const level = atom('simple')
 const team = atom('one')
 const step = atom(0)
+const learning = atom<{ level: string; team: string; step: number } | null>('learning', null, {
+  persist: 'workspace'
+})
+export function resumeCoach(clear = false) {
+  if (clear) {
+    keep(learning, null)
+  }
+  const last = saving() ? read(learning) : null
+  set(level, last && styles.some((s) => s.value === last.level) ? last.level : 'simple')
+  set(team, last?.team === 'two' ? 'two' : 'one')
+  set(
+    step,
+    last && Number.isInteger(last.step) && last.step >= 0 && last.step < lessons.length
+      ? last.step
+      : 0
+  )
+}
+function remember() {
+  keep(learning, { level: read(level), team: read(team), step: read(step) })
+}
 const styles = [
   {
     value: 'simple',
@@ -65,7 +86,10 @@ export function Coach() {
           label="How should I explain it?"
           options={styles.map(({ value, label }) => ({ value, label }))}
           value={read(level)}
-          onChange={(v) => set(level, v)}
+          onChange={(v) => {
+            set(level, v)
+            remember()
+          }}
         />
         <Select
           label="My setup"
@@ -74,7 +98,10 @@ export function Coach() {
             { value: 'one', label: 'One model' },
             { value: 'two', label: 'Two models' }
           ]}
-          onChange={(v) => set(team, v)}
+          onChange={(v) => {
+            set(team, v)
+            remember()
+          }}
         />
         <Text>
           {second
@@ -85,13 +112,19 @@ export function Coach() {
           label="Practice: improve a booking form"
           value={String(current)}
           options={lessons.map(([label], i) => ({ value: String(i), label: `${i + 1}. ${label}` }))}
-          onChange={(v) => set(step, Number(v))}
+          onChange={(v) => {
+            set(step, Number(v))
+            remember()
+          }}
         />
         <Text>{lesson[1 + styles.findIndex((s) => s.value === read(level))]}</Text>
         <Button
           size="sm"
           variant="outline"
-          onPress={() => set(step, (current + 1) % lessons.length)}
+          onPress={() => {
+            set(step, (current + 1) % lessons.length)
+            remember()
+          }}
         >
           {current === lessons.length - 1 ? 'Start again' : 'Next step'}
         </Button>

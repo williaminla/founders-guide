@@ -5,7 +5,7 @@ type Context = NonNullable<HostMethods['workspace.readContext']['result']>
 type Agent = HostMethods['agents.list']['result']['agents'][number]
 export type Snapshot =
   | { kind: 'loading' | 'unselected' | 'disconnected' | 'denied' | 'unsupported' }
-  | { kind: 'ready'; workspace: string; agents: Report[]; checked: number }
+  | { kind: 'ready'; workspace: string; agents: Report[]; checked: number; canSave: boolean }
 
 const knownAgents = new Map([
   ['claude', 'Claude Code'],
@@ -71,6 +71,7 @@ export function observe(
   publish: (snapshot: Snapshot, changed?: boolean) => void
 ) {
   let lastFocus: string | null = null
+  let mountedFocus: string | null = null
   let slots = new Map<string, number>()
   let nextSlot = 1
   let revision = 0
@@ -123,6 +124,7 @@ export function observe(
       }
       const checked = Date.now()
       const changed = key !== lastFocus
+      mountedFocus ??= key
       lastFocus = key
       const reports = project(result.agents, checked)
       // Only unique, continuously observed sessions keep their local label.
@@ -141,6 +143,7 @@ export function observe(
       publish(
         {
           kind: 'ready',
+          canSave: !!before.workspaceId && mountedFocus === key,
           workspace: workspaceName(before.displayName),
           agents: reports,
           checked

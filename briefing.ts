@@ -11,6 +11,21 @@ const priority = { blocked: 0, waiting: 0, unknown: 1, done: 2, working: 3 }
 
 export type ChecklistEntry = { title: string; stage: string; verifiedDay?: string }
 
+export function sharedAreas(tasks: readonly { owner?: string; area?: string }[]): string[] {
+  const areas = new Map<string, { label: string; owners: Set<string> }>()
+  for (const { owner, area } of tasks) {
+    const label = area?.trim()
+    if (!label || (owner !== 'me' && owner !== 'partner')) {
+      continue
+    }
+    const key = label.toLowerCase()
+    const entry = areas.get(key) ?? { label, owners: new Set<string>() }
+    entry.owners.add(owner)
+    areas.set(key, entry)
+  }
+  return [...areas.values()].filter((entry) => entry.owners.size === 2).map((entry) => entry.label)
+}
+
 export function dayKey(date = new Date()) {
   return [
     date.getFullYear(),
@@ -26,7 +41,7 @@ export function focusTask<T extends ChecklistEntry>(tasks: readonly T[]) {
 }
 
 export function dailyBrief(
-  tasks: readonly ChecklistEntry[],
+  tasks: readonly (ChecklistEntry & { slot?: number })[],
   agents: readonly Report[],
   now = new Date()
 ) {
@@ -56,7 +71,9 @@ export function dailyBrief(
     } else if (focus?.stage === 'review') {
       next = `Try “${focus.title}” as a customer before marking it verified.`
     } else if (guide.agents[0]?.status !== 'done') {
-      if (focus?.stage === 'active') {
+      if (focus?.slot && agents.some((a) => a.slot === focus.slot && a.status === 'working')) {
+        next = `Chat ${focus.slot} is working. Check its progress on “${focus.title}” before starting another chat.`
+      } else if (focus?.stage === 'active') {
         next = `Continue “${focus.title}”. Check what already works before starting another chat.`
       } else if (focus) {
         next = `Start “${focus.title}”. Write one sentence about what success looks like.`

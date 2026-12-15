@@ -6,17 +6,35 @@
 
 Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
 
-## Start with your daily briefing
+## Start with Mission Control
 
-Open Founder’s Guide in the workspace you want to review. The briefing starts with one next step, then shows what you verified today and yesterday, unfinished tasks and reported blockers. Only your own verification counts. Older undated entries stay separate. Reopening a task removes it from the verified list.
+Select a workspace. Mission Control shows a recommended action, decisions and results to check, and your three highest-priority chats. Expand the remaining chats to see more. Waiting agents come first, oldest known request first. An agent finishing is a prompt to review, not proof the work passed.
 
-With no active checklist, the briefing can show your last saved snapshot before you restore it. Save changes before closing. The summary is based on the current list, not a history of deleted tasks, commits or chats. Use Refresh status after leaving the panel open overnight.
+Use **Name your chats** to add a temporary label, or link an open task under **My tasks**. These are your annotations, not evidence of what an agent is doing. Without a label or link, the Guide reports the task as unknown. Chat numbers are local to the Guide, not Orca tab numbers.
+
+## Daily briefing
+
+Expand **Daily briefing** for what you verified today and yesterday, unfinished tasks and reported blockers. Only your own verification counts. Older undated entries stay separate. Reopening a task removes it from the verified list.
+
+Orca restores your checklist when you open the Guide. Checklist history shows the last seven days with edits, not a transcript of agent activity. Refresh status if you leave the panel open overnight.
 
 ## Track your tasks
 
 Open **My tasks** in a selected workspace. Add up to ten short tasks and optionally link several to one numbered chat. Your checklist prioritizes decisions, then results to check, work in progress and new tasks. Only you can mark a task verified. No task is sent to an agent. If a chat becomes unidentifiable, its link clears without deleting the task.
 
-Your list starts temporary. **Save checklist** keeps a snapshot of task names, statuses and verification dates in Orca for this workspace. Use **Restore checklist** on an empty board, **Replace saved list** to update the snapshot or **Clear saved copy** to forget it without changing the open board. Chat links, owners, goals and drafts are never saved. Leave out sensitive information.
+Autosave keeps tasks, verification dates, up to ten removed tasks, project notes, lesson position and preferences in Orca’s workspace. **Undo removal** restores the last deleted task. **Privacy and saving** lets you start a blank private session or erase the Guide’s workspace data after confirmation. Private edits are discarded on exit. If the Guide shows temporary mode after switching projects, reopen it before adding anything you want to keep. Never enter sensitive information.
+
+## Keep project memory between sessions
+
+Open **Build Together → Project memory**. Goals, decisions, responsibilities and open questions resume automatically. **Clear project notes** removes these notes.
+
+These notes are not a shared online document. Check the notes you want in one handoff, review the draft and copy it yourself. Each new handoff starts with no notes selected.
+
+## Build Together: plan a handoff
+
+Choose a shared goal, then assign just the tasks you want to include. If you work on the receipt and your partner works on payment, give both tasks the area **Checkout**. The briefing flags matching area names on unfinished tasks assigned to different people. It ignores capitalization and surrounding spaces. It doesn't check code, so different labels may still overlap.
+
+Agree on a tester and an expected result, such as “One booking sends exactly one confirmation.” Select **Prepare handoff**, review the draft and copy it yourself. Changing the plan clears the draft. Area names, assignments and test plans aren't saved with the checklist. Nothing is sent automatically.
 
 ## Start with one model
 
@@ -51,7 +69,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.4.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.4.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.5.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.5.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
@@ -75,7 +93,7 @@ The selected workspace is checked before and after each list read. Events trigge
 
 ## Privacy and boundaries
 
-Orca supplies context and status metadata. Only a bounded workspace label, known agent names, statuses and times reach the visible briefing. Workspace or terminal identifiers are compared in memory only. Branches, agent titles, agent task text, session IDs and raw errors are not displayed. Only a checklist you explicitly save is retained. No worker, analytics, transcript or terminal-content access, provider requests, commands, approvals or project changes. This version has no AI chat.
+Orca supplies context and status metadata. Only a bounded workspace label, known agent names, statuses and times reach the visible briefing. Workspace or terminal identifiers are compared in memory only. Branches, agent titles, agent task text, session IDs and raw errors are not displayed. Workspace records are limited to the autosave categories described above. No worker, analytics, transcript or terminal-content access, provider requests, commands, approvals or project changes. This version has no AI chat.
 
 `briefing.ts` contains the portable decision rules. `orca-status.ts` is the Orca reader. `panel.tsx` renders native Orca controls.
 

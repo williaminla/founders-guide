@@ -42,25 +42,185 @@ function heading(view: TestPanel, text: string) {
 const goal = { label: 'What do you want to do?' }
 const message = { label: 'Message to copy' }
 
-test('daily briefing reads the saved snapshot before restore and removes reopened wins', async () => {
-  const view = await show({ agents: [] })
-  heading(view, 'Daily briefing')
+test('Mission Control keeps the linked task with the waiting chat after reordering', async () => {
+  const a = { ...row('codex', 'working'), sessionId: 'private-a' }
+  const b = { ...row('codex', 'working'), sessionId: 'private-b' }
+  const view = await show({ agents: [a, b] })
+  const count = view.host.calls.length
   await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Try a booking')
+  await view.type({ label: 'New task' }, 'Test checkout')
   await view.press({ text: 'Add task' })
-  await view.select({ label: 'My status for Try a booking' }, 'done')
-  assert.ok(view.find({ text: 'Today: Try a booking' }))
-  await view.press({ text: 'Save checklist' })
+  await view.select({ label: 'Chat for Test checkout' }, '2')
+  assert.ok(view.find({ type: 'Text', text: /Chat 2 is working.*Test checkout/ }))
+  assert.equal(view.host.calls.length, count)
+  view.host.respond('agents.list', { agents: [{ ...b, state: 'blocked' }, a] })
+  await view.emit('agent.status.changed', change)
+  assert.ok(view.find({ type: 'Text', text: /What to do next.*Chat 2/ }))
+  assert.ok(view.find({ type: 'Text', text: 'Linked: Test checkout' }))
+  assert.equal(JSON.stringify(view.host.calls).includes('Test checkout'), false)
+  await view.unmount()
+})
+
+test('Mission Control prioritizes input and review, with more chats available locally', async () => {
+  const view = await show({
+    agents: [
+      row('pi', 'working'),
+      row('codex', 'done'),
+      row('claude', 'blocked'),
+      row('gemini', 'working')
+    ]
+  })
+  heading(view, 'Mission Control')
+  const count = view.host.calls.length
+  assert.ok(view.find({ text: /1 waiting.*1 to review.*2 working/ }))
+  assert.ok(view.find({ text: 'Task unknown. Check the original chat.' }))
+  const badges = () => view.findAll({ type: 'Badge' }).map((b) => b.text)
+  assert.deepEqual(badges(), ['Needs input', 'Check results', 'Working'])
+  await view.toggle({ label: 'Show 1 more chat' })
+  assert.equal(badges().length, 4)
+  assert.equal(view.host.calls.length, count)
+  await view.unmount()
+})
+
+test('private edits never change the stored board, lessons or notes; clearing requires confirmation', async () => {
+  const view = await show({ agents: [] })
+  const privacy = { label: 'Privacy and saving' }
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Ordinary work')
+  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Walk me through Orca' })
+  await view.press({ text: 'Next step' })
+  await view.toggle(privacy)
+  const old = JSON.stringify(view.persisted)
+  await view.press({ text: 'Start private session' })
+  assert.equal(JSON.stringify(view.tree()).includes('Ordinary work'), false)
+  await view.type({ label: 'New task' }, 'Private work')
+  await view.press({ text: 'Add task' })
+  await view.press({ text: 'Next step' })
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.toggle({ label: 'Project memory' })
+  await view.type({ label: 'Project goal' }, 'Private goal')
+  assert.equal(JSON.stringify(view.persisted), old)
+  await view.press({ text: 'Discard private session' })
+  assert.ok(view.find({ text: 'Ordinary work' }))
+  assert.equal(JSON.stringify(view.tree()).includes('Private work'), false)
+  await view.press({ text: 'Clear workspace data' })
+  await view.press({ text: 'Cancel' })
+  assert.equal(JSON.stringify(view.persisted), old)
+  await view.press({ text: 'Clear workspace data' })
+  await view.press({ text: 'Erase Guide data' })
+  assert.equal(JSON.stringify(view.persisted).includes('Ordinary work'), false)
+  assert.equal(JSON.stringify(view.tree()).includes('Ordinary work'), false)
+  await view.unmount()
+})
+
+test('removal is recoverable after reopening with lesson and history intact', async () => {
+  const view = await show({ agents: [] })
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Test booking')
+  await view.press({ text: 'Add task' })
+  await view.press({ text: 'Remove from list' })
+  await view.toggle({ label: 'Walk me through Orca' })
+  await view.select({ label: 'How should I explain it?' }, 'builder')
+  await view.press({ text: 'Next step' })
   const persisted = view.persisted
   await view.unmount()
   const host = mockHost({
     results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
   })
   const again = await mount(panel, { host, persisted })
-  assert.ok(again.find({ text: /Last saved checklist/ }))
+  await again.toggle({ label: 'My tasks' })
+  await again.press({ text: 'Undo removal' })
+  assert.ok(again.find({ text: 'Test booking' }))
+  await again.toggle({ label: 'Walk me through Orca' })
+  assert.equal(again.find({ label: 'How should I explain it?' })?.props.value, 'builder')
+  assert.equal(again.find({ label: 'Practice: improve a booking form' })?.props.value, '1')
+  await again.toggle({ label: 'Daily briefing' })
+  assert.ok(again.find({ label: 'Checklist history' }))
+  await again.unmount()
+})
+
+test('memory autosaves and restored notes require fresh consent for each handoff', async () => {
+  const view = await show({ agents: [] })
+  const together = { label: 'Build Together · Preview' }
+  const memory = { label: 'Project memory' }
+  const note = { type: 'Textarea' as const, label: 'Open questions' }
+  const share = { type: 'Checkbox' as const, label: 'Open questions' }
+  await view.toggle(together)
+  await view.toggle(memory)
+  await view.type(note, 'Which day?')
+  await view.type({ type: 'Textarea', label: 'Decisions we made' }, 'Keep private')
+  assert.ok(view.persisted.workspace.projectMemory)
+  const persisted = view.persisted
+  await view.unmount()
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const again = await mount(panel, { host, persisted })
+  const calls = host.calls.length
+  await again.toggle({ label: 'My tasks' })
+  await again.type({ label: 'New task' }, 'Test')
+  await again.press({ text: 'Add task' })
+  await again.toggle(together)
+  await again.toggle(memory)
+  assert.equal(again.find(note)?.props.value, 'Which day?')
+  assert.equal(again.find(share)?.props.checked, false)
+  await again.type({ label: 'Shared goal' }, 'Ship')
+  await again.select({ label: 'Test' }, 'partner')
+  await again.toggle(share)
+  const make = { text: 'Prepare handoff' }
+  const field = { label: 'Review before sharing' }
+  await again.press(make)
+  const draft = String(again.find(field)?.props.value)
+  assert.ok(draft.includes('Which day?'))
+  assert.equal(draft.includes('Keep private'), false)
+  assert.equal(again.find(share)?.props.checked, false)
+  await again.type(note, ' Updated')
+  assert.equal(again.find(field), null)
+  await again.press(make)
+  assert.equal(String(again.find(field)?.props.value).includes('Which day?'), false)
+  await again.press({ text: 'Clear project notes' })
+  assert.equal(again.persisted.workspace.projectMemory, null)
+  assert.equal(again.find(note)?.props.value, '')
+  assert.equal(host.calls.length, calls)
+  await again.unmount()
+})
+
+test('unexpected saved memory cannot be restored or displayed', async () => {
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const view = await mount(panel, {
+    host,
+    persisted: { workspace: { projectMemory: { goal: 'private-invalid' } } }
+  })
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.toggle({ label: 'Project memory' })
+  assert.ok(view.find({ text: /Saved notes are unreadable/ }))
+  assert.equal(view.find({ text: 'Restore notes' }), null)
+  assert.equal(JSON.stringify(view.tree()).includes('private-invalid'), false)
+  await view.unmount()
+})
+
+test('daily briefing resumes automatically and removes reopened wins', async () => {
+  const view = await show({ agents: [] })
+  heading(view, 'Mission Control')
+  await view.toggle({ label: 'Daily briefing' })
+  await view.toggle({ label: 'My tasks' })
+  await view.type({ label: 'New task' }, 'Try a booking')
+  await view.press({ text: 'Add task' })
+  await view.select({ label: 'My status for Try a booking' }, 'done')
+  assert.ok(view.find({ text: 'Today: Try a booking' }))
+  const persisted = view.persisted
+  await view.unmount()
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const again = await mount(panel, { host, persisted })
+  await again.toggle({ label: 'Daily briefing' })
+  assert.ok(again.find({ text: /Current checklist/ }))
   assert.ok(again.find({ text: 'Today: Try a booking' }))
   await again.toggle({ label: 'My tasks' })
-  await again.press({ text: 'Restore checklist' })
   await again.press({ text: 'Reopen' })
   assert.equal(again.find({ text: 'Today: Try a booking' }), null)
   assert.ok(again.find({ text: /as a customer before marking/ }))
@@ -83,7 +243,7 @@ test('an invalid saved status cannot become verified or display its title', asyn
   await view.unmount()
 })
 
-test('save only an explicit checklist snapshot, restore separately and forget without losing open tasks', async () => {
+test('automatically save task state without session or handoff data', async () => {
   const view = await show({ agents: [row('codex', 'working')] })
   await view.toggle({ label: 'My tasks' })
   await view.type({ label: 'New task' }, 'Review booking')
@@ -92,13 +252,11 @@ test('save only an explicit checklist snapshot, restore separately and forget wi
   await view.toggle({ label: 'Build Together · Preview' })
   await view.select({ label: 'Review booking' }, 'partner')
   await view.type({ label: 'Shared goal' }, 'private-goal')
-  assert.deepEqual(view.persisted.workspace, {})
-  await view.press({ text: 'Save checklist' })
   await view.press({ text: 'Mark started' })
-  assert.deepEqual(view.persisted.workspace, {
-    checklist: [{ title: 'Review booking', stage: 'next' }]
-  })
-  await view.press({ text: 'Replace saved list' })
+  assert.deepEqual(view.persisted.workspace.checklist, [
+    { title: 'Review booking', stage: 'active' }
+  ])
+  assert.equal(/private-|partner|slot/.test(JSON.stringify(view.persisted)), false)
   const persisted = view.persisted
   await view.unmount()
   const host = mockHost({
@@ -106,10 +264,7 @@ test('save only an explicit checklist snapshot, restore separately and forget wi
   })
   const again = await mount(panel, { host, persisted })
   await again.toggle({ label: 'My tasks' })
-  await again.press({ text: 'Restore checklist' })
   assert.equal(again.find({ label: 'My status for Review booking' })?.props.value, 'active')
-  await again.press({ text: 'Clear saved copy' })
-  assert.deepEqual(again.persisted.workspace, { checklist: [] })
   assert.ok(again.find({ text: 'Review booking' }))
   await again.unmount()
 })
@@ -138,6 +293,45 @@ test('only manual milestones advance the board and reopening clears success', as
   await view.unmount()
 })
 
+test('partner overlap and test plan are manual, temporary and removed from stale drafts', async () => {
+  const view = await show({ agents: [] })
+  const count = view.host.calls.length
+  await view.toggle({ label: 'My tasks' })
+  for (const title of ['Receipt', 'Payment']) {
+    await view.type({ label: 'New task' }, title)
+    await view.press({ text: 'Add task' })
+  }
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.type({ label: 'Shared goal' }, 'Book a trip')
+  await view.select({ label: 'Receipt' }, 'me')
+  await view.select({ label: 'Payment' }, 'partner')
+  await view.type({ label: 'Area for Receipt' }, 'Checkout')
+  await view.type({ label: 'Area for Payment' }, ' checkout ')
+  const warnings = () => view.findAll({ type: 'Text', text: /Possible overlap/ }).length
+  assert.equal(warnings(), 2)
+  await view.select({ label: 'Who will test it?' }, 'both')
+  await view.type({ label: 'What should happen?' }, 'Only one confirmation')
+  await view.press({ text: 'Prepare handoff' })
+  const field = { label: 'Review before sharing' }
+  const draft = String(view.find(field)?.props.value)
+  assert.ok(draft.includes('Tester: Both of us'))
+  assert.ok(draft.includes('Expected result: Only one confirmation'))
+  assert.ok(draft.includes('Agree who edits first'))
+  assert.equal(/Checkout|confirmation|partner/i.test(JSON.stringify(view.persisted)), false)
+  await view.select({ label: 'My status for Payment' }, 'done')
+  assert.equal(warnings(), 0)
+  assert.equal(view.find(field), null)
+  await view.select({ label: 'Payment' }, 'skip')
+  await view.press({ text: 'Prepare handoff' })
+  assert.equal(String(view.find(field)?.props.value).includes('Payment'), false)
+  await view.select({ label: 'Receipt' }, 'skip')
+  await view.select({ label: 'Receipt' }, 'me')
+  assert.equal(view.find({ label: 'What should happen?' })?.props.value, '')
+  assert.equal(view.host.calls.length, count)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
 test('partner handoff includes only chosen tasks and never sends anything', async () => {
   const view = await show({ agents: [] })
   const count = view.host.calls.length
@@ -160,7 +354,7 @@ test('partner handoff includes only chosen tasks and never sends anything', asyn
   await view.unmount()
 })
 
-test('manual tasks work without a chat and clear on loss of access', async () => {
+test('manual tasks hide on loss of access and resume after recovery', async () => {
   const view = await show({ agents: [] })
   await view.toggle({ label: 'My tasks' })
   await view.type({ label: 'New task' }, 'Try booking')
@@ -176,7 +370,7 @@ test('manual tasks work without a chat and clear on loss of access', async () =>
   await view.emit('agent.status.changed', change)
   view.host.respond('agents.list', { agents: [] })
   await view.press({ text: 'Try again' })
-  assert.equal(JSON.stringify(view.tree()).includes('Check receipt'), false)
+  assert.ok(view.find({ text: /Check receipt/ }))
   await view.unmount()
 })
 
@@ -212,6 +406,12 @@ test('same-agent labels follow sessions, never list positions, and disappear on 
   const b = { ...row('codex', 'working'), sessionId: 'private-b' }
   const view = await show({ agents: [a, b] })
   const fields = () => view.findAll({ type: 'Input' })
+  const openLabels = async () => {
+    if (!fields().length) {
+      await view.toggle({ label: 'Name your chats' })
+    }
+  }
+  await openLabels()
   assert.equal(fields().length, 2)
   await view.type(fields()[0], 'Booking form')
   await view.type(fields()[1], 'Test ideas')
@@ -223,6 +423,7 @@ test('same-agent labels follow sessions, never list positions, and disappear on 
   )
   assert.ok(view.find({ type: 'Text', text: 'Your task: Test ideas' }))
   await view.press({ label: 'Refresh status' })
+  await openLabels()
   assert.equal(fields()[0].props.value, 'Test ideas')
   assert.equal(JSON.stringify(view.host.calls).includes('Test ideas'), false)
   assert.equal(JSON.stringify(view.tree()).includes('private-'), false)
@@ -231,6 +432,7 @@ test('same-agent labels follow sessions, never list positions, and disappear on 
   assert.equal(fields().length, 0)
   view.host.respond('agents.list', { agents: [a, b] })
   await view.emit('agent.status.changed', change)
+  await openLabels()
   assert.deepEqual(
     fields().map((x) => x.props.value),
     ['', '']
@@ -239,6 +441,7 @@ test('same-agent labels follow sessions, never list positions, and disappear on 
   const next = { ...workspace, workspaceId: 'new' }
   view.host.respond('workspace.readContext', next)
   await view.emit('workspace.changed', { context: next })
+  await openLabels()
   assert.equal(fields()[0].props.value, '')
   assert.deepEqual(view.persisted, { plugin: {}, workspace: {}, storage: {} })
   await view.unmount()

@@ -1,6 +1,31 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { brief, dailyBrief } from './briefing.ts'
+import { brief, dailyBrief, sharedAreas } from './briefing.ts'
+
+test('shared areas keep the first spelling and order across repeated assignments', () => {
+  const tasks = [
+    { owner: 'me', area: ' Checkout ' },
+    { owner: 'partner', area: 'Account' },
+    { owner: 'me', area: 'account' },
+    { owner: 'partner', area: 'CHECKOUT' },
+    { owner: 'partner', area: 'checkout' }
+  ]
+  assert.deepEqual(sharedAreas(tasks), ['Checkout', 'Account'])
+})
+
+test('different areas, single owners, shared decisions and missing labels do not flag overlap', () => {
+  const tasks = [
+    { owner: 'me', area: 'Cart' },
+    { owner: 'me', area: 'cart' },
+    { owner: 'partner', area: 'Cart page' },
+    { owner: 'both', area: 'Cart' },
+    { area: 'Cart' },
+    { owner: 'partner' },
+    { owner: 'me', area: ' ' },
+    { owner: 'partner', area: ' ' }
+  ]
+  assert.deepEqual(sharedAreas(tasks), [])
+})
 
 test('local midnight moves verified work to yesterday without dating legacy tasks', () => {
   const tasks = [

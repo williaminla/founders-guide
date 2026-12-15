@@ -1,12 +1,10 @@
 import {
   atom,
-  Badge,
   Box,
   Button,
   Collapsible,
   Heading,
   IconButton,
-  Input,
   read,
   RelativeTime,
   Row,
@@ -19,20 +17,31 @@ import {
   Textarea,
   type PanelContext
 } from 'orca'
-import { brief, needsInput, type Status } from './briefing'
+import { MissionControl } from './mission-control'
 import { observe, type Snapshot } from './orca-status'
-import { Coach, teachingStyle } from './coach'
-import { BuildTogether, DailyBriefing, TaskBoard, resetBoard, syncBoard } from './task-board'
+import { Coach, teachingStyle, resumeCoach } from './coach'
+import { available } from './workspace-save'
+import { Privacy } from './privacy'
+import { DailyBriefing, items, TaskBoard, resetBoard, syncBoard } from './task-board'
+import { BuildTogether, projectGoal, resetNotes } from './build-together'
 
 const snapshot = atom<Snapshot>({ kind: 'loading' })
 const choice = atom('')
 const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
 let refresh: () => void
+function resume(clear = false) {
+  set(names, {})
+  set(choice, '')
+  set(draft, null)
+  resetBoard(clear)
+  resetNotes(clear)
+  resumeCoach(clear)
+}
 
 export function setup(ctx: PanelContext) {
   refresh = observe(ctx, (value, changed) => {
-    if (value.kind === 'ready' && !changed) {
+    if (value.kind === 'ready' && !changed && read(available) === value.canSave) {
       syncBoard(value.agents)
       const previous = read(names)
       const kept: Record<number, string> = {}
@@ -43,8 +52,8 @@ export function setup(ctx: PanelContext) {
       }
       set(names, kept)
     } else if (value.kind !== 'loading' || changed) {
-      resetBoard()
-      set(names, {})
+      set(available, value.kind === 'ready' && value.canSave)
+      resume()
     }
     if (changed || value.kind !== 'ready') {
       set(choice, '')
@@ -68,14 +77,6 @@ const unavailable = {
     'This version can’t show agent status',
     'Open the Guide in Orca Desktop 1.4.310 or later.'
   ]
-}
-
-const labels: Record<Status, string> = {
-  waiting: 'Needs input',
-  blocked: 'Needs input',
-  working: 'Working',
-  done: 'Check results',
-  unknown: 'Unverifiable'
 }
 
 const tasks = [
@@ -263,9 +264,6 @@ export default function Panel() {
     )
   }
 
-  const guide = brief(view.agents)
-  const taskNames = read(names)
-  const firstSlot = guide.agents[0]?.slot
   return (
     <Stack gap="md">
       <Row justify="between" align="center">
@@ -280,90 +278,30 @@ export default function Panel() {
           onPress={refresh}
         />
       </Row>
-      <DailyBriefing agents={guide.agents} />
-      <TaskBoard agents={guide.agents} />
-      <Stack gap="sm">
-        <Heading level={2}>{guide.title}</Heading>
-        {firstSlot && taskNames[firstSlot] && (
-          <Text weight="medium">Your task: {taskNames[firstSlot]}</Text>
-        )}
-        <Text size="md">{guide.next}</Text>
-        <Text muted>{guide.limit}</Text>
-      </Stack>
-      {guide.question && (
-        <Box background="muted" radius="md" padding="md" gap="xs">
-          <Text weight="semibold" size="xs">
-            What to ask your agent
-          </Text>
-          <Text>“{guide.question}”</Text>
-        </Box>
-      )}
+      <MissionControl
+        reports={view.agents}
+        names={read(names)}
+        goal={projectGoal()}
+        checked={view.checked}
+        rename={(slot, value) => {
+          const live = read(snapshot)
+          if (live.kind === 'ready' && live.agents.some((a) => a.slot === slot)) {
+            set(names, { ...read(names), [slot]: value.slice(0, 60) })
+          }
+        }}
+      />
+      <Privacy resume={resume} />
+      <TaskBoard agents={view.agents} />
+      <Collapsible
+        title="Daily briefing"
+        description={`${read(items).filter((t) => t.stage === 'done').length} of ${read(items).length} tasks verified`}
+      >
+        <DailyBriefing agents={view.agents} />
+      </Collapsible>
       <BuildTogether />
       <Coach />
       <TaskGuide />
-      <OpenAgent expanded={guide.agents.length === 0} />
-      {guide.agents.length > 0 && (
-        <Stack gap="sm">
-          <Separator />
-          <Heading level={2}>Agent updates</Heading>
-          <Text muted size="xs">
-            Chat numbers belong to this Guide, not Orca tabs. Match by status and time before naming
-            a task. Labels are temporary. Leave out private details.
-          </Text>
-          {guide.agents.map((agent, index) => (
-            <Stack key={agent.slot ?? `unknown-${index}`} gap="xs">
-              <Row justify="between" align="center" gap="sm" wrap>
-                <Stack gap="none">
-                  <Text weight="medium">{agent.name}</Text>
-                  {agent.slot && (
-                    <Text muted size="xs">
-                      Chat {agent.slot}
-                    </Text>
-                  )}
-                  <Text muted size="xs">
-                    {agent.since ? (
-                      <>
-                        Changed <RelativeTime at={agent.since} />
-                      </>
-                    ) : (
-                      'Time unknown'
-                    )}
-                  </Text>
-                </Stack>
-                <Badge tone={needsInput(agent) ? 'warning' : 'neutral'}>
-                  {labels[agent.status]}
-                </Badge>
-              </Row>
-              {agent.slot ? (
-                <Input
-                  label={`Task for ${agent.name} chat ${agent.slot}`}
-                  labelHidden
-                  placeholder="Name this task, e.g. Fix checkout"
-                  maxLength={60}
-                  value={taskNames[agent.slot] ?? ''}
-                  onChange={(value) => {
-                    const live = read(snapshot)
-                    if (
-                      agent.slot &&
-                      live.kind === 'ready' &&
-                      live.agents.some((a) => a.slot === agent.slot)
-                    ) {
-                      set(names, { ...read(names), [agent.slot]: value.slice(0, 60) })
-                    }
-                  }}
-                />
-              ) : (
-                <Text muted size="xs">
-                  No unique chat ID. Check the original conversation.
-                </Text>
-              )}
-            </Stack>
-          ))}
-          {guide.agents.length === 50 && (
-            <Text muted>Orca shows up to 50 updates. Others may be missing.</Text>
-          )}
-        </Stack>
-      )}
+      <OpenAgent expanded={view.agents.length === 0} />
       <Separator />
       <Stack gap="xs">
         <Text size="xs" muted>

@@ -66,7 +66,11 @@ function focusKey(context: Context): string | null {
   return JSON.stringify(context.terminals.map((terminal) => terminal.id))
 }
 
-export function observe(ctx: PanelContext, publish: (snapshot: Snapshot) => void) {
+export function observe(
+  ctx: PanelContext,
+  publish: (snapshot: Snapshot, changed?: boolean) => void
+) {
+  let lastFocus: string | null = null
   let revision = 0
   let pending = false
   const options = { signal: ctx.signal, timeoutMs: 5000 }
@@ -116,12 +120,17 @@ export function observe(ctx: PanelContext, publish: (snapshot: Snapshot) => void
         return
       }
       const checked = Date.now()
-      publish({
-        kind: 'ready',
-        workspace: workspaceName(before.displayName),
-        agents: project(result.agents, checked),
-        checked
-      })
+      const changed = key !== lastFocus
+      lastFocus = key
+      publish(
+        {
+          kind: 'ready',
+          workspace: workspaceName(before.displayName),
+          agents: project(result.agents, checked),
+          checked
+        },
+        changed
+      )
     } catch (error) {
       if (!current()) {
         return

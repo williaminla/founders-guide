@@ -4,7 +4,25 @@
 
 <img src="images/decision.png" width="340" alt="Claude Code needs a decision while Codex is working and Gemini is ready for review"> <img src="images/review.png" width="310" alt="The Guide suggests testing Codex’s work from a customer’s point of view">
 
-Earlier preview with fictional data. Version 0.1.1 also includes a walkthrough for opening agents.
+Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
+
+## Try your first goal
+
+Open the book icon and find **What do you want to do?** Choose a goal to get model guidance, a message you can edit and a way to check the answer.
+
+| Goal | Example |
+| --- | --- |
+| Plan my week | Fit three deadlines into 12 available hours. |
+| Save time on a repetitive task | Turn fictional meeting notes into follow-ups. |
+| Turn an idea into a feature | Let customers reschedule a booking. |
+| Figure out why something broke | Find out why the confirmation screen stays blank. |
+| Improve my code | Make the booking form more reliable. |
+| Understand a permission request | Ask about consequences before approving. |
+| Check work before launch | Walk through a booking and a cancellation. |
+
+For example, choose **Figure out why something broke**. Replace the first sentence with “When I confirm a booking, I expect a receipt but see a blank screen.” Select the message inside the field, copy it and paste it into your agent’s chat. Review before sending. Try the same booking with test data after a fix.
+
+Drafts stay in memory. Don't include secrets, personal details or customer data. Switching goals or workspaces, losing status access or manually refreshing clears edits. This is advice, not enforcement: review your agent’s permissions separately.
 
 ## Install in Orca Desktop 1.4.310 or later
 
@@ -13,7 +31,9 @@ Earlier preview with fictional data. Version 0.1.1 also includes a walkthrough f
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.1.1 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.1.1.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.2.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.2.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+
+Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
 ## Start a conversation
 

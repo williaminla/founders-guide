@@ -39,6 +39,42 @@ function heading(view: TestPanel, text: string) {
   assert.deepEqual(view.warnings, [])
 }
 
+const goal = { label: 'What do you want to do?' }
+const message = { label: 'Message to copy' }
+
+test('all seven goals provide editable advice and a check without sending or storing a draft', async () => {
+  const view = await show({ agents: [] }, null)
+  const count = view.host.calls.length
+  for (const id of ['plan', 'repeat', 'feature', 'bug', 'quality', 'approval', 'review']) {
+    await view.select(goal, id)
+    const value = String(view.find(message)?.props.value)
+    assert.ok(value.includes('Advice only.'))
+    assert.equal(value.includes('private-example'), false)
+    assert.ok(view.find({ type: 'Text', text: 'How to check the answer' }))
+    await view.type(message, 'private-example', { replace: true })
+    assert.equal(view.find(message)?.props.value, 'private-example')
+  }
+  await view.press({ text: 'Clear goal and draft' })
+  assert.equal(view.find(message), null)
+  assert.equal(view.host.calls.length, count)
+  assert.deepEqual(view.persisted, { plugin: {}, workspace: {}, storage: {} })
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('draft survives status events but not a change of workspace, even with the same name', async () => {
+  const view = await show({ agents: [row('claude', 'working')] })
+  await view.select(goal, 'bug')
+  await view.type(message, 'private-example', { replace: true })
+  await view.emit('agent.status.changed', change)
+  assert.equal(view.find(message)?.props.value, 'private-example')
+  view.host.respond('workspace.readContext', { ...workspace, workspaceId: 'another' })
+  await view.emit('agent.status.changed', change)
+  assert.equal(view.find(message), null)
+  assert.equal(JSON.stringify([view.tree(), view.host.calls]).includes('private-example'), false)
+  await view.unmount()
+})
+
 test('shows first steps before any agent reports and opens help without calling Orca', async () => {
   for (const context of [null, workspace]) {
     const empty = await show({ agents: [] }, context)

@@ -1,0 +1,12 @@
+name: Read-only Guide checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --experimental-strip-types --test read-only.test.mjs briefing.test.mjs

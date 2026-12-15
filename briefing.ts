@@ -1,0 +1,68 @@
+export type Status = 'waiting' | 'blocked' | 'working' | 'done' | 'unknown'
+
+export type Report = {
+  name: string
+  status: Status
+  since: number | null
+}
+
+const priority = { blocked: 0, waiting: 0, unknown: 1, done: 2, working: 3 }
+
+export function needsInput(agent: Report): boolean {
+  return agent.status === 'blocked' || agent.status === 'waiting'
+}
+
+export function brief(reports: readonly Report[]) {
+  const agents = [...reports].sort(
+    (a, b) =>
+      priority[a.status] - priority[b.status] ||
+      (needsInput(a) ? (a.since ?? Infinity) - (b.since ?? Infinity) : 0)
+  )
+  const first = agents[0]
+  const waiting = agents.filter(needsInput).length
+
+  if (!first) {
+    return {
+      agents,
+      title: 'No agent updates yet',
+      next: 'If you expected an update, check the workspace name and open the original conversation.',
+      limit: 'An empty list does not mean work has stopped.'
+    }
+  }
+  if (waiting) {
+    return {
+      agents,
+      title: waiting === 1 ? `${first.name} needs you` : `${waiting} agents need you`,
+      next: `Open the waiting ${first.name} conversation. Check what would change before you respond.`,
+      limit: 'The status doesn’t say whether this is a question or a request for permission.',
+      question:
+        'What decision do you need from me? Explain what would change, who it affects and whether we can undo it.'
+    }
+  }
+  if (first.status === 'unknown') {
+    return {
+      agents,
+      title: 'Check the original conversation',
+      next: 'Look for a question or an error before starting the same work again.',
+      limit: 'At least one status is unverifiable.'
+    }
+  }
+  if (first.status === 'done') {
+    return {
+      agents,
+      title: `Review ${first.name}’s work`,
+      next: 'Check what changed, then try it as a customer would. Does it match what you asked for?',
+      limit:
+        'Orca reports the work as done. That doesn’t prove the change works, passed tests or went live.',
+      question:
+        'What changed for the customer? Give me three steps to test it, what to expect and what remains unverified.'
+    }
+  }
+  return {
+    agents,
+    title: agents.length === 1 ? `${first.name} is working` : 'Work is in progress',
+    next: 'While you wait, write down the one thing a customer should be able to do when this is ready.',
+    limit: 'A working status doesn’t show progress or how much time is left.',
+    question: 'What should I be able to try when you finish, and how will I know it worked?'
+  }
+}

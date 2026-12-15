@@ -1,0 +1,60 @@
+# Founder’s Guide for Orca
+
+**Which assistant needs me, and what should I do next?** Founder’s Guide turns agent status in [Orca Desktop](https://orca.dev/) into a plain-English next step. It gives you a question to ask in the original conversation. You decide whether to send it.
+
+<img src="images/decision.png" width="340" alt="Claude Code needs a decision while Codex is working and Gemini is ready for review"> <img src="images/review.png" width="310" alt="The Guide suggests testing Codex’s work from a customer’s point of view">
+
+Earlier preview with fictional data. Version 0.1.1 also includes a walkthrough for opening agents.
+
+## Install in Orca Desktop 1.4.310 or later
+
+1. Open **Settings → Plugins → Add plugin → From a Git URL…**.
+2. Paste `https://github.com/williaminla/founders-guide` and select **Continue**.
+3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
+4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
+
+Prefer a download? [Download v0.1.1 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.1.1.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+
+## Start a conversation
+
+Before launching, check **Settings → Agents → Agent Permissions**. Choose **Manual** for approval prompts. The Guide is read-only; the agents you launch have their own permissions.
+
+Choose an agent in the new workspace launcher or open a new terminal in an existing workspace and use its agent menu. Pick **Codex**, **Claude Code**, **Gemini**, **Antigravity**, **Grok** or another listed agent. Follow any setup or sign-in prompts. Gemini and Antigravity are separate choices. For a single Grok conversation, no bot is needed.
+
+For a reusable bot, select **Bots → + → New bot → Start from scratch**. Name it, choose **Change** to review the agent and model, and select Grok if available. Review before creating it.
+
+See Orca’s [first session](https://orca.dev/docs/first-session), [supported agents](https://orca.dev/docs/agents/supported) and [Bots](https://orca.dev/docs/bots) guides.
+
+## What this version can tell you
+
+- **Needs input:** Orca reports waiting or blocked. The oldest dated request comes first. Read the original request before deciding. Its contents and consequences are unknown to the Guide.
+- **Check results:** Orca reports done. This can include interrupted work. Test results, customer impact and release status are not available.
+- **Working:** the last reported state, not a progress estimate. An empty list, a failed read or lost contact is never proof that work stopped.
+
+The selected workspace is checked before and after each list read. Events trigger a new read, not an instruction or a source of user-facing text. The panel shows up to 50 agents. Multiple sessions of the same kind can share a label. Check the time and original conversation to identify them.
+
+## Privacy and boundaries
+
+Orca supplies context and status metadata. Only a bounded workspace label, known agent names, statuses and times reach the visible briefing. Workspace or terminal identifiers are compared in memory only. Branches, titles, task text, session IDs and raw errors are not displayed. No worker, persistent storage, analytics, transcript or terminal-content access, provider requests, commands, approvals or project changes. This version has no AI chat.
+
+`briefing.ts` contains the portable decision rules. `orca-status.ts` is the Orca reader. `panel.tsx` renders native Orca controls.
+
+## Verify
+
+Run from this folder with the matching Orca CLI:
+
+```text
+orca plugin validate .
+orca plugin check .
+orca plugin test .
+```
+
+The checks use fictional data and Orca’s test host. To refresh the optional local development types, run `orca plugin types .` before using TypeScript. No generated files are needed to load the panel.
+
+## Roadmap
+
+- **Now:** a read-only Orca sidebar with status, suggested questions and agent setup help.
+- **Next:** test the first-run instructions with nontechnical builders and improve guidance when status is missing.
+- **Exploring:** direct Codex and Claude Code support using the same decision rules, only where status is available without reading conversations. Neither standalone integration ships today.
+
+Independent community project, not an official Orca product. [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Security and privacy](SECURITY.md)

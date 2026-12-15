@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 2,
+  "id": "founders-guide",
+  "name": "Founder’s Guide",
+  "version": "0.1.1",
+  "description": "See who needs you, what is still in progress and what to check next. Read-only, with no AI requests.",
+  "engines": { "orca": ">=1.4.310" },
+  "pluginApi": 1,
+  "execution": "sandboxed-ui",
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "agent:read" }],
+  "contributes": {
+    "panels": [
+      {
+        "id": "guide",
+        "title": "Founder’s Guide",
+        "icon": "book",
+        "ui": "components",
+        "entry": "panel.tsx"
+      }
+    ]
+  }
+}

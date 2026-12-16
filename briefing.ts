@@ -9,7 +9,36 @@ export type Report = {
 
 const priority = { blocked: 0, waiting: 0, unknown: 1, done: 2, working: 3 }
 
-export type ChecklistEntry = { title: string; stage: string; verifiedDay?: string }
+export type ChecklistEntry = {
+  title: string
+  stage: string
+  verifiedDay?: string
+  featureId?: number
+  requires?: number
+  section?: string
+  live?: boolean
+}
+
+export function prerequisite<T extends ChecklistEntry>(tasks: readonly T[], task: T) {
+  return task.requires ? tasks.find((t) => t.featureId === task.requires) : undefined
+}
+
+export function canLink(
+  tasks: readonly ChecklistEntry[],
+  task: ChecklistEntry,
+  target: ChecklistEntry
+) {
+  const seen = new Set([task.featureId])
+  let current: ChecklistEntry | undefined = target
+  while (current) {
+    if (!current.featureId || seen.has(current.featureId)) {
+      return false
+    }
+    seen.add(current.featureId)
+    current = prerequisite(tasks, current)
+  }
+  return true
+}
 
 export function sharedAreas(tasks: readonly { owner?: string; area?: string }[]): string[] {
   const areas = new Map<string, { label: string; owners: Set<string> }>()
@@ -35,8 +64,12 @@ export function dayKey(date = new Date()) {
 }
 
 export function focusTask<T extends ChecklistEntry>(tasks: readonly T[]) {
-  return ['stuck', 'review', 'active', 'next']
-    .map((stage) => tasks.find((t) => t.stage === stage))
+  return ['stuck', 'review', 'active', 'next', 'idea']
+    .map((stage) =>
+      tasks.find(
+        (t) => t.stage === stage && (!t.requires || prerequisite(tasks, t)?.stage === 'done')
+      )
+    )
     .find(Boolean)
 }
 
@@ -66,7 +99,10 @@ export function dailyBrief(
   }
   let next = guide.next
   if (!waiting.length && guide.agents[0]?.status !== 'unknown') {
-    if (focus?.stage === 'stuck') {
+    if (!focus && tasks.some((t) => t.stage !== 'done') && guide.agents[0]?.status !== 'done') {
+      next =
+        'Open Product Map and check the missing or circular prerequisites before starting more work.'
+    } else if (focus?.stage === 'stuck') {
       next = `For “${focus.title}”, name the decision and who can make it.`
     } else if (focus?.stage === 'review') {
       next = `Try “${focus.title}” as a customer before marking it verified.`
@@ -75,12 +111,14 @@ export function dailyBrief(
         next = `Chat ${focus.slot} is working. Check its progress on “${focus.title}” before starting another chat.`
       } else if (focus?.stage === 'active') {
         next = `Continue “${focus.title}”. Check what already works before starting another chat.`
+      } else if (focus?.stage === 'idea') {
+        next = `Who would use “${focus.title}”? If it solves a real problem, move it to To build.`
       } else if (focus) {
         next = `Start “${focus.title}”. Write one sentence about what success looks like.`
       } else if (!agents.length) {
         next = tasks.length
           ? 'Your checklist is clear. Pick the next customer problem to solve.'
-          : 'Open My tasks and add one thing you want to finish today.'
+          : 'Open Edit features and add one thing you want to finish today.'
       }
     }
   }

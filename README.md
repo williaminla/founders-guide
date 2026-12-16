@@ -1,6 +1,6 @@
 # Founder’s Guide for Orca
 
-**Which assistant needs me, and what should I do next?** Founder’s Guide turns agent status in [Orca Desktop](https://orca.dev/) into a plain-English next step. It gives you a question to ask in the original conversation. You decide whether to send it.
+**What are we building, what’s ready to try, and what’s live?** Plan features on the Build Board, connect them in the Product Map, and see which agent needs you in [Orca Desktop](https://orca.dev/). You control feature progress. The Guide never starts agents or publishes your work.
 
 <img src="images/decision.png" width="340" alt="Claude Code needs a decision while Codex is working and Gemini is ready for review"> <img src="images/review.png" width="310" alt="The Guide suggests testing Codex’s work from a customer’s point of view">
 
@@ -10,11 +10,13 @@ Earlier preview with fictional data. The current version also includes a goal pi
 
 Select a workspace. Mission Control shows a recommended action, decisions and results to check, and your three highest-priority chats. Expand the remaining chats to see more. Waiting agents come first, oldest known request first. An agent finishing is a prompt to review, not proof the work passed.
 
-Use **Name your chats** to add a temporary label, or link an open task under **My tasks**. These are your annotations, not evidence of what an agent is doing. Without a label or link, the Guide reports the task as unknown. Chat numbers are local to the Guide, not Orca tab numbers.
+Use **Name your chats** to add a temporary label, or link an open task under **Edit features**. These are your annotations, not evidence of what an agent is doing. Without a label or link, the Guide reports the task as unknown. Chat numbers are local to the Guide, not Orca tab numbers.
 
 If you see **No agent updates yet**, use **Try your first Codex chat** for a practice question, or **Check for agents** if you already started one. Checking only reads status. A quick answer can go straight to **Check results**. If nothing appears, check the original chat and workspace before sending again.
 
 When a chat finishes or a task is ready for review, expand **How do I check the result?** Choose advice, an app change, or an unclear result. The Guide gives you an example or a question to ask yourself in the original chat. It never sends a message or marks work verified for you.
+
+When a chat needs input, open **Help me decide**. Match what you see in the original chat to a choice, a permission request, an error or an unclear message. The Guide offers questions to ask before responding. It cannot see the request or approve it.
 
 ## Daily briefing
 
@@ -22,11 +24,17 @@ Expand **Daily briefing** for what you verified today and yesterday, unfinished 
 
 Orca restores your checklist when you open the Guide. Checklist history shows the last seven days with edits, not a transcript of agent activity. Refresh status if you leave the panel open overnight.
 
-## Track your tasks
+## Build Board and Product Map
 
-Open **My tasks** in a selected workspace. Add up to ten short tasks and optionally link several to one numbered chat. Your checklist prioritizes decisions, then results to check, work in progress and new tasks. Only you can mark a task verified. No task is sent to an agent. If a chat becomes unidentifiable, its link clears without deleting the task.
+Open **Edit features** to add something people should be able to do. Move it through Ideas, To build, Building, Needs a decision, Ready to test and Verified as appropriate. You control progress. **Live** is a separate confirmation after verification, not a deployment action. Reopening clears that confirmation.
+
+Open **Product Map** and choose **Map** on a feature. Group related features under one area (for example, Accounts). Under **Verify before**, choose one prerequisite, such as creating an account before resetting a password. The board shows missing prerequisites until you undo removal or change the link. Map fields are saved with the checklist, not included in handoffs.
+
+Open **Edit features** in a selected workspace. Add up to ten short tasks and optionally link several to one numbered chat. Your checklist prioritizes decisions, then results to check, work in progress and new tasks. Only you can mark a task verified. No task is sent to an agent. If a chat becomes unidentifiable, its link clears without deleting the task.
 
 Autosave keeps tasks, verification dates, up to ten removed tasks, project notes, lesson position and preferences in Orca’s workspace. **Undo removal** restores the last deleted task. **Privacy and saving** lets you start a blank private session or erase the Guide’s workspace data after confirmation. Private edits are discarded on exit. If the Guide shows temporary mode after switching projects, reopen it before adding anything you want to keep. Never enter sensitive information.
+
+Under **Edit features**, open **Pick up later** on a feature to record what you decided and what to check next (160 characters each). Mission Control shows these notes when that feature is the recommended next step. Notes follow the same autosave, private session and undo rules as tasks. They are left out of partner handoffs. Recording a decision never answers an agent or changes the feature status. If the feature needs a decision, choose **Move to Building** when ready.
 
 ## Keep project memory between sessions
 
@@ -38,15 +46,15 @@ These notes are not a shared online document. Check the notes you want in one ha
 
 Choose a shared goal, then assign just the tasks you want to include. If you work on the receipt and your partner works on payment, give both tasks the area **Checkout**. The briefing flags matching area names on unfinished tasks assigned to different people. It ignores capitalization and surrounding spaces. It doesn't check code, so different labels may still overlap.
 
-Agree on a tester and an expected result, such as “One booking sends exactly one confirmation.” Select **Prepare handoff**, review the draft and copy it yourself. Changing the plan clears the draft. Area names, assignments and test plans aren't saved with the checklist. Nothing is sent automatically.
+Agree on a tester and an expected result, such as “One signup sends exactly one confirmation.” Select **Prepare handoff**, review the draft and copy it yourself. Changing the plan clears the draft. Area names, assignments and test plans aren't saved with the checklist. Nothing is sent automatically.
 
 ## Start with one model
 
-Open **Walk me through Orca**. Start with **Explain like I’m 8**, **Builder** or **Advanced**. Practice on a booking form: pick a workspace, plan a change, assign one job per chat and check the result. The explanation level shapes the lessons and the messages below, not Orca’s own interface.
+Open **Walk me through Orca**. Start with **Explain like I’m 8**, **Builder** or **Advanced**. Practice on a signup form: pick a workspace, plan a change, assign one job per chat and check the result. The explanation level shapes the lessons and the messages below, not Orca’s own interface.
 
 **One model** is the default. New messages ask for a running list of completed work, next steps and decisions. If you have a second model, **Two models** asks for a review handoff instead. These are instructions you can edit before copying. The Guide does not inspect subscriptions or send anything.
 
-In **Agent updates**, give a chat a short task name when Orca provides a unique session ID. Check status and time against the actual chat first. Numbers are local to the Guide and do not identify Orca tabs. Names follow the chat as the list reorders. They are not inferred from transcripts or verified by Orca. They disappear when you switch workspaces, lose access, unload the panel or the session can no longer be uniquely identified.
+In **Name your chats**, give a chat a short task name when Orca provides a unique session ID. Check status and time against the actual chat first. Numbers are local to the Guide and do not identify Orca tabs. Names follow the chat as the list reorders. They are not inferred from transcripts or verified by Orca. They disappear when you switch workspaces, lose access, unload the panel or the session can no longer be uniquely identified.
 
 ## Try your first goal
 
@@ -56,13 +64,13 @@ Open the book icon and find **What do you want to do?** Choose a goal to get mod
 | --- | --- |
 | Plan my week | Fit three deadlines into 12 available hours. |
 | Save time on a repetitive task | Turn fictional meeting notes into follow-ups. |
-| Turn an idea into a feature | Let customers reschedule a booking. |
+| Turn an idea into a feature | Let people create a profile. |
 | Figure out why something broke | Find out why the confirmation screen stays blank. |
-| Improve my code | Make the booking form more reliable. |
+| Improve my code | Make the signup form more reliable. |
 | Understand a permission request | Ask about consequences before approving. |
-| Check work before launch | Walk through a booking and a cancellation. |
+| Check work before launch | Walk through signup and sign out. |
 
-For example, choose **Figure out why something broke**. Replace the first sentence with “When I confirm a booking, I expect a receipt but see a blank screen.” Select the message inside the field, copy it and paste it into your agent’s chat. Review before sending. Try the same booking with test data after a fix.
+For example, choose **Figure out why something broke**. Replace the first sentence with “When I create a profile, I expect a preview but see a blank screen.” Select the message inside the field, copy it and paste it into your agent’s chat. Review before sending. Try the same action with test data after a fix.
 
 Drafts stay in memory. Don't include secrets, personal details or customer data. A successful refresh in the same workspace keeps your edits. Switching goals or workspaces or losing status access clears them. This is advice, not enforcement: review your agent’s permissions separately.
 
@@ -73,7 +81,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.6.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.6.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.7.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.7.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
@@ -115,7 +123,7 @@ The checks use fictional data and Orca’s test host. To refresh the optional lo
 
 ## Roadmap
 
-- **Now:** a read-only Orca sidebar with status, suggested questions and agent setup help.
+- **Now:** Build Board, Product Map, Help me decide and Pick up later.
 - **Next:** test the first-run instructions with nontechnical builders and improve guidance when status is missing.
 - **Exploring:** direct Codex and Claude Code support using the same decision rules, only where status is available without reading conversations. Neither standalone integration ships today.
 

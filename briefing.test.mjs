@@ -1,6 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { brief, dailyBrief, sharedAreas } from './briefing.ts'
+import { brief, dailyBrief, sharedAreas, canLink, focusTask } from './briefing.ts'
+
+test('dependencies prevent circular choices and missing prerequisites never look ready', () => {
+  const a = { featureId: 1, title: 'Accounts', stage: 'next' }
+  const b = { featureId: 2, title: 'Profile', stage: 'next', requires: 1 }
+  const c = { featureId: 3, title: 'Avatar', stage: 'next', requires: 2 }
+  assert.equal(canLink([a, b, c], a, c), false)
+  assert.equal(canLink([a, b, c], a, a), false)
+  assert.equal(canLink([a, b, c], c, a), true)
+  assert.equal(focusTask([c, b, a]), a)
+  assert.equal(focusTask([c, b]), undefined)
+  assert.match(dailyBrief([c, b], []).next, /Product Map/)
+})
 
 test('shared areas keep the first spelling and order across repeated assignments', () => {
   const tasks = [

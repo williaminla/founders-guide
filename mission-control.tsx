@@ -1,5 +1,5 @@
 import { Badge, Box, Collapsible, Heading, Input, read, RelativeTime, Row, Stack, Text } from 'orca'
-import { brief, dailyBrief, needsInput, type Report, type Status } from './briefing'
+import { brief, dailyBrief, focusTask, needsInput, type Report, type Status } from './briefing'
 import { coordination, items } from './task-board'
 
 const labels: Record<Status, string> = {
@@ -16,6 +16,49 @@ type Props = {
   rename: (slot: number, value: string) => void
   goal: string
   checked: number
+}
+
+function DecisionGuide({ question }: { question: string }) {
+  return (
+    <Collapsible title="Help me decide">
+      <Stack gap="sm">
+        <Text weight="medium">What do you see in the original chat?</Text>
+        <Collapsible title="A choice between options">
+          <Text>Start with what matters to your customer. For example:</Text>
+          <Text>
+            “I want customers to try the app before signing up. Which option fits that goal? Explain
+            the tradeoffs before changing anything.”
+          </Text>
+        </Collapsible>
+        <Collapsible title="A request for permission">
+          <Text tone="warning">If the effect is unclear, leave the request unapproved.</Text>
+          <Text>1. Does the request match the task you gave the agent?</Text>
+          <Text>
+            2. Could it affect real customers, share private data, delete work or spend money?
+          </Text>
+          <Text>3. Is it asking once or for ongoing access? How would you undo the change?</Text>
+          <Text>
+            “Show me a preview using sample data. Explain what would change and how to undo it.
+            Don’t take action yet. This is not approval.”
+          </Text>
+        </Collapsible>
+        <Collapsible title="An error or unclear message">
+          <Text>
+            Check what already happened before retrying. A second attempt could repeat a payment or
+            send a second email.
+          </Text>
+          <Text>“What succeeded, what failed and what is still unknown? Don’t retry yet.”</Text>
+        </Collapsible>
+        <Collapsible title="I’m not sure what it needs">
+          <Text>“{question}”</Text>
+        </Collapsible>
+        <Text muted size="xs">
+          The Guide can’t see the request. Only respond in the original chat. Nothing here sends a
+          reply or grants access.
+        </Text>
+      </Stack>
+    </Collapsible>
+  )
 }
 
 function ReviewGuide() {
@@ -45,7 +88,7 @@ function ReviewGuide() {
           </Text>
         </Collapsible>
         <Text muted size="xs">
-          Only choose “I verified it” in My tasks after you check the result yourself.
+          Only choose “I verified it” in Edit features after you check the result yourself.
         </Text>
       </Stack>
     </Collapsible>
@@ -83,6 +126,7 @@ export function MissionControl({ reports, names, rename, goal, checked }: Props)
     first?.slot && (needsInput(first) || first.status === 'done') && next === guide.next
       ? first.slot
       : undefined
+  const resume = next !== guide.next && next === day.next ? focusTask(tasks) : undefined
 
   function chat(agent: Report, index: number) {
     const slot = agent.slot
@@ -132,12 +176,23 @@ export function MissionControl({ reports, names, rename, goal, checked }: Props)
       {goal && <Text>Goal: {goal}</Text>}
       <Box background="muted" radius="md" padding="md" gap="xs">
         <Text weight="semibold">What to do next{focus ? ` · Chat ${focus}` : ''}</Text>
-        <Text size="md">{next}</Text>
+        <Text size="md">
+          {resume?.stage === 'stuck' && resume.decision?.trim()
+            ? `For “${resume.title}”, review your decision in Edit features → Pick up later. Move it to Building when ready.`
+            : next}
+        </Text>
+        {resume?.decision?.trim() && <Text>Your decision: {resume.decision}</Text>}
+        {resume?.nextCheck?.trim() && <Text>Your next check: {resume.nextCheck}</Text>}
         {focus && names[focus] && <Text muted>Chat label: {names[focus]}</Text>}
-        {guide.question && next === guide.next && (
-          <Collapsible title="What to ask your agent">
-            <Text>“{guide.question}”</Text>
-          </Collapsible>
+        {waiting > 0 && guide.question ? (
+          <DecisionGuide key={first.slot ?? first.name} question={guide.question} />
+        ) : (
+          guide.question &&
+          next === guide.next && (
+            <Collapsible title="What to ask your agent">
+              <Text>“{guide.question}”</Text>
+            </Collapsible>
+          )
         )}
       </Box>
       {(decisions.length > 0 || reviews.length > 0 || overlap) && (

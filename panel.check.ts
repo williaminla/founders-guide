@@ -23,12 +23,43 @@ function scenario(...states: string[]) {
 }
 
 export default defineCheck({
+  product: {
+    results: scenario('working'),
+    persisted: {
+      workspace: {
+        checklist: [
+          {
+            featureId: 1,
+            title: 'Create an account',
+            section: 'Accounts',
+            stage: 'done',
+            live: true
+          },
+          {
+            featureId: 2,
+            title: 'Edit a profile',
+            section: 'Accounts',
+            stage: 'active',
+            requires: 1
+          },
+          {
+            featureId: 3,
+            title: 'Share a profile',
+            section: 'Sharing',
+            stage: 'next',
+            requires: 2
+          },
+          { featureId: 4, title: 'Invite friends', section: 'Sharing', stage: 'idea' }
+        ]
+      }
+    }
+  },
   morning: {
     results: scenario('working'),
     persisted: {
       workspace: {
         checklist: [
-          { title: 'Test the booking form', stage: 'review' },
+          { title: 'Test the signup form', stage: 'review' },
           { title: 'Choose a cancellation policy', stage: 'stuck' },
           { title: 'Confirm the email layout', stage: 'done' }
         ]

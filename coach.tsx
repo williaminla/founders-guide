@@ -57,19 +57,19 @@ const lessons = [
   ],
   [
     'Ask for a plan',
-    'Open one helper. Ask: “How could we make booking easier? Tell me the smallest first step without changing anything.”',
+    'Open one helper. Ask: “How could we make signup easier? Tell me the smallest first step without changing anything.”',
     'Give your agent one customer outcome. Ask for a plan and a test before approving edits.',
     'Define scope, acceptance criteria and rollback before implementation.'
   ],
   [
     'Give each chat one job',
-    'Give the first chat a name like “Booking form”. If you open another, give it a different job like “Test ideas”. Only one helper should change the form.',
-    'One chat owns edits. Use another for independent questions, not overlapping changes. Name each chat in Agent updates when available.',
+    'Give the first chat a name like “Signup form”. If you open another, give it a different job like “Test ideas”. Only one helper should change the form.',
+    'One chat owns edits. Use another for independent questions, not overlapping changes. Name each chat in Name your chats when available.',
     'Keep one writer per area. Use isolated workspaces for independent edits and review the diff before combining changes.'
   ],
   [
     'Check the result',
-    'Try booking with pretend details. Did you get a confirmation? Try again with the date missing. Tell your helper what happened.',
+    'Try signing up with pretend details. Did you get a confirmation? Try again with the email missing. Tell your helper what happened.',
     'Test the happy path and one error case. Compare the before-and-after changes, called a diff.',
     'Verify the diff, regression coverage and failure paths. A completed agent run is not a passing test.'
   ]
@@ -109,7 +109,7 @@ export function Coach() {
             : 'One model is enough. Use one conversation to plan, build and check, one job at a time. More chats can share your usage limit.'}
         </Text>
         <Select
-          label="Practice: improve a booking form"
+          label="Practice: build a signup form"
           value={String(current)}
           options={lessons.map(([label], i) => ({ value: String(i), label: `${i + 1}. ${label}` }))}
           onChange={(v) => {

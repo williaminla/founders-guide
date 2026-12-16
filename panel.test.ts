@@ -47,9 +47,9 @@ test('Mission Control keeps the linked task with the waiting chat after reorderi
   const b = { ...row('codex', 'working'), sessionId: 'private-b' }
   const view = await show({ agents: [a, b] })
   const count = view.host.calls.length
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Test checkout')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Test checkout')
+  await view.press({ text: 'Add feature' })
   await view.select({ label: 'Chat for Test checkout' }, '2')
   assert.ok(view.find({ type: 'Text', text: /Chat 2 is working.*Test checkout/ }))
   assert.equal(view.host.calls.length, count)
@@ -85,17 +85,19 @@ test('Mission Control prioritizes input and review, with more chats available lo
 test('private edits never change the stored board, lessons or notes; clearing requires confirmation', async () => {
   const view = await show({ agents: [] })
   const privacy = { label: 'Privacy and saving' }
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Ordinary work')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Ordinary work')
+  await view.press({ text: 'Add feature' })
   await view.toggle({ label: 'Walk me through Orca' })
   await view.press({ text: 'Next step' })
   await view.toggle(privacy)
   const old = JSON.stringify(view.persisted)
   await view.press({ text: 'Start private session' })
   assert.equal(JSON.stringify(view.tree()).includes('Ordinary work'), false)
-  await view.type({ label: 'New task' }, 'Private work')
-  await view.press({ text: 'Add task' })
+  await view.type({ label: 'New feature' }, 'Private work')
+  await view.press({ text: 'Add feature' })
+  await view.toggle({ label: 'Pick up later: Private work' })
+  await view.type({ label: 'What I decided' }, 'Temporary decision')
   await view.press({ text: 'Next step' })
   await view.toggle({ label: 'Build Together · Preview' })
   await view.toggle({ label: 'Project memory' })
@@ -104,6 +106,7 @@ test('private edits never change the stored board, lessons or notes; clearing re
   await view.press({ text: 'Discard private session' })
   assert.ok(view.find({ text: 'Ordinary work' }))
   assert.equal(JSON.stringify(view.tree()).includes('Private work'), false)
+  assert.equal(JSON.stringify(view.tree()).includes('Temporary decision'), false)
   await view.press({ text: 'Clear workspace data' })
   await view.press({ text: 'Cancel' })
   assert.equal(JSON.stringify(view.persisted), old)
@@ -114,11 +117,55 @@ test('private edits never change the stored board, lessons or notes; clearing re
   await view.unmount()
 })
 
+test('task notes resume after undo, never approve, and stay out of partner drafts', async () => {
+  const view = await show({ agents: [] })
+  const calls = view.host.calls.length
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Booking')
+  await view.press({ text: 'Add feature' })
+  const status = { label: 'My status for Booking' }
+  await view.select(status, 'stuck')
+  await view.toggle({ label: 'Pick up later: Booking' })
+  await view.type({ label: 'What I decided' }, 'Guest checkout')
+  await view.type({ label: 'What to check next' }, 'Try a phone')
+  assert.equal(view.find(status)?.props.value, 'stuck')
+  assert.ok(view.find({ type: 'Text', text: /review your decision/ }))
+  await view.press({ text: 'Move to Building' })
+  assert.equal(view.find(status)?.props.value, 'active')
+  await view.toggle({ label: 'Build Together · Preview' })
+  await view.type({ label: 'Shared goal' }, 'Launch')
+  await view.select({ label: 'Booking' }, 'partner')
+  await view.press({ text: 'Prepare handoff' })
+  const draft = String(view.find({ label: 'Review before sharing' })?.props.value)
+  assert.ok(draft.includes('Partner: Booking'))
+  assert.equal(/Guest checkout|Try a phone/.test(draft), false)
+  await view.press({ text: 'Remove from list' })
+  assert.equal(view.host.calls.length, calls)
+  const persisted = view.persisted
+  await view.unmount()
+  const host = mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+  const again = await mount(panel, { host, persisted })
+  await again.toggle({ label: 'Edit features' })
+  await again.press({ text: 'Undo removal' })
+  assert.ok(again.find({ type: 'Text', text: 'Your decision: Guest checkout' }))
+  assert.ok(again.find({ type: 'Text', text: 'Your next check: Try a phone' }))
+  host.respond('agents.list', { agents: [row('codex', 'waiting')] })
+  await again.emit('agent.status.changed', change)
+  heading(again, 'Codex needs you')
+  assert.equal(again.find({ type: 'Text', text: /Your next check:/ }), null)
+  assert.equal(JSON.stringify(host.calls).includes('Guest checkout'), false)
+  await again.unmount()
+})
+
 test('removal is recoverable after reopening with lesson and history intact', async () => {
   const view = await show({ agents: [] })
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Test booking')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Test booking')
+  await view.press({ text: 'Add feature' })
+  await view.toggle({ label: 'Pick up later: Test booking' })
+  await view.type({ label: 'What to check next' }, 'Only in this workspace')
   await view.press({ text: 'Remove from list' })
   await view.toggle({ label: 'Walk me through Orca' })
   await view.select({ label: 'How should I explain it?' }, 'builder')
@@ -129,12 +176,13 @@ test('removal is recoverable after reopening with lesson and history intact', as
     results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
   })
   const again = await mount(panel, { host, persisted })
-  await again.toggle({ label: 'My tasks' })
+  await again.toggle({ label: 'Edit features' })
   await again.press({ text: 'Undo removal' })
   assert.ok(again.find({ text: 'Test booking' }))
+  assert.ok(again.find({ type: 'Text', text: 'Your next check: Only in this workspace' }))
   await again.toggle({ label: 'Walk me through Orca' })
   assert.equal(again.find({ label: 'How should I explain it?' })?.props.value, 'builder')
-  assert.equal(again.find({ label: 'Practice: improve a booking form' })?.props.value, '1')
+  assert.equal(again.find({ label: 'Practice: build a signup form' })?.props.value, '1')
   await again.toggle({ label: 'Daily briefing' })
   assert.ok(again.find({ label: 'Checklist history' }))
   await again.unmount()
@@ -158,9 +206,9 @@ test('memory autosaves and restored notes require fresh consent for each handoff
   })
   const again = await mount(panel, { host, persisted })
   const calls = host.calls.length
-  await again.toggle({ label: 'My tasks' })
-  await again.type({ label: 'New task' }, 'Test')
-  await again.press({ text: 'Add task' })
+  await again.toggle({ label: 'Edit features' })
+  await again.type({ label: 'New feature' }, 'Test')
+  await again.press({ text: 'Add feature' })
   await again.toggle(together)
   await again.toggle(memory)
   assert.equal(again.find(note)?.props.value, 'Which day?')
@@ -206,9 +254,9 @@ test('daily briefing resumes automatically and removes reopened wins', async () 
   const view = await show({ agents: [] })
   heading(view, 'Mission Control')
   await view.toggle({ label: 'Daily briefing' })
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Try a booking')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Try a booking')
+  await view.press({ text: 'Add feature' })
   await view.select({ label: 'My status for Try a booking' }, 'done')
   assert.ok(view.find({ text: 'Today: Try a booking' }))
   const persisted = view.persisted
@@ -220,7 +268,7 @@ test('daily briefing resumes automatically and removes reopened wins', async () 
   await again.toggle({ label: 'Daily briefing' })
   assert.ok(again.find({ text: /Current checklist/ }))
   assert.ok(again.find({ text: 'Today: Try a booking' }))
-  await again.toggle({ label: 'My tasks' })
+  await again.toggle({ label: 'Edit features' })
   await again.press({ text: 'Reopen' })
   assert.equal(again.find({ text: 'Today: Try a booking' }), null)
   assert.ok(again.find({ text: /as a customer before marking/ }))
@@ -236,7 +284,7 @@ test('an invalid saved status cannot become verified or display its title', asyn
     host,
     persisted: { workspace: { checklist: [{ title: 'private-example', stage: 'bad' }] } }
   })
-  await view.toggle({ label: 'My tasks' })
+  await view.toggle({ label: 'Edit features' })
   assert.ok(view.find({ text: /Saved list unreadable/ }))
   assert.equal(view.find({ text: 'Restore checklist' }), null)
   assert.equal(JSON.stringify(view.tree()).includes('private-example'), false)
@@ -245,16 +293,16 @@ test('an invalid saved status cannot become verified or display its title', asyn
 
 test('automatically save task state without session or handoff data', async () => {
   const view = await show({ agents: [row('codex', 'working')] })
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Review booking')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Review booking')
+  await view.press({ text: 'Add feature' })
   await view.select({ label: 'Chat for Review booking' }, '1')
   await view.toggle({ label: 'Build Together · Preview' })
   await view.select({ label: 'Review booking' }, 'partner')
   await view.type({ label: 'Shared goal' }, 'private-goal')
   await view.press({ text: 'Mark started' })
   assert.deepEqual(view.persisted.workspace.checklist, [
-    { title: 'Review booking', stage: 'active' }
+    { title: 'Review booking', stage: 'active', featureId: 1 }
   ])
   assert.equal(/private-|partner|slot/.test(JSON.stringify(view.persisted)), false)
   const persisted = view.persisted
@@ -263,7 +311,7 @@ test('automatically save task state without session or handoff data', async () =
     results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
   })
   const again = await mount(panel, { host, persisted })
-  await again.toggle({ label: 'My tasks' })
+  await again.toggle({ label: 'Edit features' })
   assert.equal(again.find({ label: 'My status for Review booking' })?.props.value, 'active')
   assert.ok(again.find({ text: 'Review booking' }))
   await again.unmount()
@@ -271,22 +319,25 @@ test('automatically save task state without session or handoff data', async () =
 
 test('only manual milestones advance the board and reopening clears success', async () => {
   const view = await show({ agents: [] })
-  await view.toggle({ label: 'My tasks' })
+  await view.toggle({ label: 'Edit features' })
   const count = view.host.calls.length
-  const progress = () => view.find({ type: 'Progress' })?.props.value
+  const progress = () =>
+    view
+      .findAll({ type: 'Text', text: /^(To build|Building|Verified|Ready to test) · 1$/ })
+      .map((n) => n.text)[0]
   const success = () => view.find({ type: 'Text', text: /You verified everything/ })
   assert.equal(progress(), undefined)
-  await view.type({ label: 'New task' }, 'Test booking')
-  await view.press({ text: 'Add task' })
-  assert.equal(progress(), 0)
+  await view.type({ label: 'New feature' }, 'Test booking')
+  await view.press({ text: 'Add feature' })
+  assert.equal(progress(), 'To build · 1')
   await view.press({ text: 'Mark started' })
-  assert.equal(progress(), 50)
+  assert.equal(progress(), 'Building · 1')
   assert.equal(success(), null)
   await view.press({ type: 'Button', text: 'I verified it' })
-  assert.equal(progress(), 100)
+  assert.equal(progress(), 'Verified · 1')
   assert.ok(success())
   await view.press({ text: 'Reopen' })
-  assert.equal(progress(), 50)
+  assert.equal(progress(), 'Ready to test · 1')
   assert.equal(success(), null)
   assert.equal(view.host.calls.length, count)
   assert.deepEqual(view.errors, [])
@@ -296,10 +347,10 @@ test('only manual milestones advance the board and reopening clears success', as
 test('partner overlap and test plan are manual, temporary and removed from stale drafts', async () => {
   const view = await show({ agents: [] })
   const count = view.host.calls.length
-  await view.toggle({ label: 'My tasks' })
+  await view.toggle({ label: 'Edit features' })
   for (const title of ['Receipt', 'Payment']) {
-    await view.type({ label: 'New task' }, title)
-    await view.press({ text: 'Add task' })
+    await view.type({ label: 'New feature' }, title)
+    await view.press({ text: 'Add feature' })
   }
   await view.toggle({ label: 'Build Together · Preview' })
   await view.type({ label: 'Shared goal' }, 'Book a trip')
@@ -335,10 +386,10 @@ test('partner overlap and test plan are manual, temporary and removed from stale
 test('partner handoff includes only chosen tasks and never sends anything', async () => {
   const view = await show({ agents: [] })
   const count = view.host.calls.length
-  await view.toggle({ label: 'My tasks' })
+  await view.toggle({ label: 'Edit features' })
   for (const name of ['Private idea', 'Test booking']) {
-    await view.type({ label: 'New task' }, name)
-    await view.press({ text: 'Add task' })
+    await view.type({ label: 'New feature' }, name)
+    await view.press({ text: 'Add feature' })
   }
   await view.toggle({ label: 'Build Together · Preview' })
   await view.type({ label: 'Shared goal' }, 'Launch bookings')
@@ -356,14 +407,14 @@ test('partner handoff includes only chosen tasks and never sends anything', asyn
 
 test('manual tasks hide on loss of access and resume after recovery', async () => {
   const view = await show({ agents: [] })
-  await view.toggle({ label: 'My tasks' })
-  await view.type({ label: 'New task' }, 'Try booking')
-  await view.press({ text: 'Add task' })
+  await view.toggle({ label: 'Edit features' })
+  await view.type({ label: 'New feature' }, 'Try booking')
+  await view.press({ text: 'Add feature' })
   assert.ok(view.find({ text: 'Focus first: Try booking' }))
   await view.press({ text: 'Remove from list' })
   assert.equal(view.find({ text: /Try booking/ }), null)
-  await view.type({ label: 'New task' }, 'Check receipt')
-  await view.press({ text: 'Add task' })
+  await view.type({ label: 'New feature' }, 'Check receipt')
+  await view.press({ text: 'Add feature' })
   view.host.respond('agents.list', () => {
     throw hostError('timeout')
   })
@@ -376,12 +427,12 @@ test('manual tasks hide on loss of access and resume after recovery', async () =
 
 test('a single chat can cover two manual tasks without verifying either or sending labels', async () => {
   const view = await show({ agents: [row('codex', 'working')] })
-  const board = { label: 'My tasks' }
+  const board = { label: 'Edit features' }
   await view.toggle(board)
   const count = view.host.calls.length
   for (const name of ['Checkout', 'Receipt']) {
-    await view.type({ label: 'New task' }, name)
-    await view.press({ text: 'Add task' })
+    await view.type({ label: 'New feature' }, name)
+    await view.press({ text: 'Add feature' })
     await view.select({ label: `Chat for ${name}` }, '1')
   }
   await view.select({ label: 'My status for Receipt' }, 'stuck')
@@ -460,7 +511,7 @@ test('coach starts with one model and teaches without sending or modifying edite
   await view.type(message, 'My draft', { replace: true })
   await view.select({ label: 'My setup' }, 'two')
   await view.select({ label: 'How should I explain it?' }, 'advanced')
-  await view.select({ label: 'Practice: improve a booking form' }, '3')
+  await view.select({ label: 'Practice: build a signup form' }, '3')
   assert.ok(view.find({ type: 'Text', text: /second only/ }))
   assert.ok(view.find({ type: 'Text', text: /regression coverage/ }))
   assert.equal(view.find(message)?.props.value, 'My draft')
@@ -548,6 +599,33 @@ test('shows first steps before any agent reports and opens help without calling 
   assert.ok(view.find({ type: 'Text', text: /New bot/ }))
   assert.equal(view.host.calls.length, count)
   await view.unmount()
+})
+
+test('decision help is local, never assumes consent and disappears when work resumes', async () => {
+  for (const state of ['waiting', 'blocked']) {
+    const view = await show({ agents: [row('codex', state)] })
+    const calls = view.host.calls.length
+    const saved = JSON.stringify(view.persisted)
+    const help = { label: 'Help me decide' }
+    assert.equal(view.find({ type: 'Text', text: /leave the request unapproved/ }), null)
+    await view.toggle(help)
+    await view.toggle({ label: 'A choice between options' })
+    assert.ok(view.find({ type: 'Text', text: /Explain the tradeoffs/ }))
+    await view.toggle({ label: 'A request for permission' })
+    assert.ok(view.find({ type: 'Text', text: /leave the request unapproved/ }))
+    assert.ok(view.find({ type: 'Text', text: /This is not approval/ }))
+    await view.toggle({ label: 'An error or unclear message' })
+    assert.ok(view.find({ type: 'Text', text: /Don’t retry yet/ }))
+    await view.toggle({ label: 'I’m not sure what it needs' })
+    assert.ok(view.find({ type: 'Text', text: /What decision do you need/ }))
+    assert.equal(view.host.calls.length, calls)
+    assert.equal(JSON.stringify(view.persisted), saved)
+    view.host.respond('agents.list', { agents: [row('codex', 'working')] })
+    await view.emit('agent.status.changed', { ...change, state: 'working' })
+    assert.equal(view.find(help), null)
+    heading(view, 'Codex is working')
+    await view.unmount()
+  }
 })
 
 test('puts decisions first, without treating a blocked agent as permission to proceed', async () => {

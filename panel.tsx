@@ -329,9 +329,9 @@ export default function Panel() {
           }
         }}
       />
-      {view.agents.length === 0 && <FirstChat />}
       <Privacy resume={resume} />
       <TaskBoard agents={view.agents} />
+      {view.agents.length === 0 && <FirstChat />}
       <Collapsible
         title="Daily briefing"
         description={`${read(items).filter((t) => t.stage === 'done').length} of ${read(items).length} tasks verified`}

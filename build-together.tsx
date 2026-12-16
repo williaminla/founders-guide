@@ -26,18 +26,18 @@ import {
 import { keep, saving } from './workspace-save'
 
 const fields = [
-  { key: 'goal', label: 'Project goal', example: 'Customers can reschedule without calling us.' },
+  { key: 'goal', label: 'Project goal', example: 'Customers can create their own profiles.' },
   {
     key: 'decisions',
     label: 'Decisions we made',
-    example: 'Keep the original booking until the new time is confirmed.'
+    example: 'Let people preview their profile before sharing.'
   },
   {
     key: 'roles',
     label: 'Who owns what?',
-    example: 'I handle the calendar. My partner tests reminders.'
+    example: 'I design the profile. My partner tests signup.'
   },
-  { key: 'questions', label: 'Open questions', example: 'How late can a customer reschedule?' }
+  { key: 'questions', label: 'Open questions', example: 'Should profiles be private by default?' }
 ] as const
 type Key = (typeof fields)[number]['key']
 type Notes = Record<Key, string>
@@ -145,14 +145,14 @@ export function BuildTogether() {
         <Input
           label="Shared goal"
           value={goal}
-          placeholder="A customer can reschedule a booking"
+          placeholder="People can create profiles"
           maxLength={100}
           onChange={(v) => {
             set(sharedGoal, v.slice(0, 100))
             set(preview, null)
           }}
         />
-        {!tasks.length && <Text>Add your first task in My tasks above.</Text>}
+        {!tasks.length && <Text>Add your first task in Edit features above.</Text>}
         {selected.length > 0 && (
           <Text muted size="xs">
             Use the same area name for related tasks. Only matching names are compared, not code.
@@ -202,7 +202,7 @@ export function BuildTogether() {
               label="What should happen?"
               value={read(expected)}
               maxLength={150}
-              placeholder="A test booking sends one confirmation"
+              placeholder="A test signup sends one confirmation"
               onChange={(v) => {
                 set(expected, v.slice(0, 150))
                 set(preview, null)

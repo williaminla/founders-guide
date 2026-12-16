@@ -138,11 +138,11 @@ export function brief(reports: readonly Report[]) {
     return {
       agents,
       title: `Review ${first.name}’s work`,
-      next: 'Check what changed, then try it as a customer would. Does it match what you asked for?',
+      next: 'Open the original chat. Compare the result with what you asked for.',
       limit:
         'Orca reports the work as done. That doesn’t prove the change works, passed tests or went live.',
       question:
-        'What changed for the customer? Give me three steps to test it, what to expect and what remains unverified.'
+        'What did you finish, what did you check, and what is still uncertain? Explain in plain English without making any more changes.'
     }
   }
   return {

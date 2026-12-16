@@ -12,6 +12,10 @@ Select a workspace. Mission Control shows a recommended action, decisions and re
 
 Use **Name your chats** to add a temporary label, or link an open task under **My tasks**. These are your annotations, not evidence of what an agent is doing. Without a label or link, the Guide reports the task as unknown. Chat numbers are local to the Guide, not Orca tab numbers.
 
+If you see **No agent updates yet**, use **Try your first Codex chat** for a practice question, or **Check for agents** if you already started one. Checking only reads status. A quick answer can go straight to **Check results**. If nothing appears, check the original chat and workspace before sending again.
+
+When a chat finishes or a task is ready for review, expand **How do I check the result?** Choose advice, an app change, or an unclear result. The Guide gives you an example or a question to ask yourself in the original chat. It never sends a message or marks work verified for you.
+
 ## Daily briefing
 
 Expand **Daily briefing** for what you verified today and yesterday, unfinished tasks and reported blockers. Only your own verification counts. Older undated entries stay separate. Reopening a task removes it from the verified list.
@@ -60,7 +64,7 @@ Open the book icon and find **What do you want to do?** Choose a goal to get mod
 
 For example, choose **Figure out why something broke**. Replace the first sentence with “When I confirm a booking, I expect a receipt but see a blank screen.” Select the message inside the field, copy it and paste it into your agent’s chat. Review before sending. Try the same booking with test data after a fix.
 
-Drafts stay in memory. Don't include secrets, personal details or customer data. Switching goals or workspaces, losing status access or manually refreshing clears edits. This is advice, not enforcement: review your agent’s permissions separately.
+Drafts stay in memory. Don't include secrets, personal details or customer data. A successful refresh in the same workspace keeps your edits. Switching goals or workspaces or losing status access clears them. This is advice, not enforcement: review your agent’s permissions separately.
 
 ## Install in Orca Desktop 1.4.310 or later
 
@@ -69,7 +73,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.5.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.5.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.6.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.6.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

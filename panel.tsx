@@ -55,7 +55,7 @@ export function setup(ctx: PanelContext) {
       set(available, value.kind === 'ready' && value.canSave)
       resume()
     }
-    if (changed || value.kind !== 'ready') {
+    if (changed || (value.kind !== 'ready' && value.kind !== 'loading')) {
       set(choice, '')
       set(draft, null)
     }
@@ -168,7 +168,7 @@ function TaskGuide() {
             onChange={(value) => set(draft, value.slice(0, 1200))}
           />
           <Text size="xs" muted>
-            Copy and paste into your agent’s chat yourself. Changing goals or refreshing clears
+            Copy and paste into your agent’s chat yourself. Changing goals or workspaces clears
             edits.
           </Text>
           <Box background="muted" radius="md" padding="sm" gap="xs">
@@ -200,6 +200,45 @@ function TaskGuide() {
           For personal tasks, use a separate workspace without project data. A prompt is not a
           permission control.
         </Text>
+      </Collapsible>
+    </Stack>
+  )
+}
+
+function FirstChat() {
+  return (
+    <Stack gap="sm">
+      <Text>
+        Already started a chat? Check that it’s in the workspace named above. A terminal alone
+        doesn’t tell the Guide whether an agent is working.
+      </Text>
+      <Button size="sm" variant="outline" icon="refresh" onPress={refresh}>
+        Check for agents
+      </Button>
+      <Collapsible title="Try your first Codex chat">
+        <Stack gap="sm">
+          <Text>
+            1. In this workspace, open a new terminal and use its agent menu to choose Codex. If
+            it’s missing, check Settings → Agents. You only need one assistant.
+          </Text>
+          <Text>
+            2. Review the agent’s permissions. To try a text-only task, send this yourself in Codex:
+          </Text>
+          <Box background="muted" padding="sm" radius="md">
+            <Text>
+              Give me three ways to test a signup form as a customer. Don’t use tools, read files or
+              change anything.
+            </Text>
+          </Box>
+          <Text>
+            3. Look here for Codex. A quick reply may go straight to “Check results”. That means you
+            should read the answer, not that the form passed.
+          </Text>
+          <Text muted size="xs">
+            Still missing? Check the original chat before sending again. Not every chat reports
+            status.
+          </Text>
+        </Stack>
       </Collapsible>
     </Stack>
   )
@@ -290,6 +329,7 @@ export default function Panel() {
           }
         }}
       />
+      {view.agents.length === 0 && <FirstChat />}
       <Privacy resume={resume} />
       <TaskBoard agents={view.agents} />
       <Collapsible
@@ -301,7 +341,7 @@ export default function Panel() {
       <BuildTogether />
       <Coach />
       <TaskGuide />
-      <OpenAgent expanded={view.agents.length === 0} />
+      <OpenAgent expanded={false} />
       <Separator />
       <Stack gap="xs">
         <Text size="xs" muted>

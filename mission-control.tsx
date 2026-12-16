@@ -18,6 +18,40 @@ type Props = {
   checked: number
 }
 
+function ReviewGuide() {
+  return (
+    <Collapsible title="How do I check the result?">
+      <Stack gap="sm">
+        <Text weight="medium">What did you get back?</Text>
+        <Collapsible title="Advice or a plan">
+          <Text>
+            Check one suggestion. Does it say what to do and what you should see? For the signup
+            exercise, “test the email” is vague. “Enter an invalid email and check for a helpful
+            warning” is something you can try.
+          </Text>
+        </Collapsible>
+        <Collapsible title="A change to my app">
+          <Text>
+            Use a preview with test data. Try one normal action and one mistake. For signup, a valid
+            address should work and an invalid one should show a warning. If you only have the live
+            app, ask for a safe way to test first.
+          </Text>
+        </Collapsible>
+        <Collapsible title="Something went wrong or I’m unsure">
+          <Text>Keep the task open. You can ask in the original chat:</Text>
+          <Text>
+            “I expected [result], but saw [what happened]. Explain the difference and suggest one
+            safe check. Don’t change anything yet.”
+          </Text>
+        </Collapsible>
+        <Text muted size="xs">
+          Only choose “I verified it” in My tasks after you check the result yourself.
+        </Text>
+      </Stack>
+    </Collapsible>
+  )
+}
+
 export function MissionControl({ reports, names, rename, goal, checked }: Props) {
   const tasks = read(items)
   const guide = brief(reports)
@@ -120,6 +154,7 @@ export function MissionControl({ reports, names, rename, goal, checked }: Props)
       <Text muted size="xs">
         {guide.limit}
       </Text>
+      {(reviewing > 0 || reviews.length > 0) && <ReviewGuide />}
       {agents.length === 50 && (
         <Text muted>Orca shows up to 50 updates. Others may be missing.</Text>
       )}

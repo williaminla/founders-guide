@@ -503,12 +503,40 @@ test('draft survives status events but not a change of workspace, even with the 
   await view.unmount()
 })
 
+test('first chat practice stays local and checking for agents keeps a draft in this workspace', async () => {
+  const view = await show({ agents: [] })
+  const help = { label: 'Try your first Codex chat' }
+  const check = { text: 'Check for agents' }
+  const count = view.host.calls.length
+  await view.toggle(help)
+  assert.ok(view.find({ text: /three ways to test a signup form/ }))
+  assert.equal(view.host.calls.length, count)
+  await view.select(goal, 'bug')
+  await view.type(message, 'private-example', { replace: true })
+  await view.press(check)
+  heading(view, 'No agent updates yet')
+  assert.equal(view.find(message)?.props.value, 'private-example')
+  view.host.respond('agents.list', { agents: [row('codex', 'done')] })
+  await view.press(check)
+  heading(view, 'Review Codex’s work')
+  assert.equal(view.find(help), null)
+  assert.equal(view.find(check), null)
+  assert.equal(view.find(message)?.props.value, 'private-example')
+  assert.equal(view.host.callsOf('agents.list').length, 3)
+  assert.equal(/private-example|signup form/.test(JSON.stringify(view.host.calls)), false)
+  view.host.respond('agents.list', hostError('unavailable'))
+  await view.press({ label: 'Refresh status' })
+  heading(view, 'Status is unverifiable')
+  view.host.respond('agents.list', { agents: [] })
+  await view.press({ text: 'Try again' })
+  assert.equal(view.find(message), null)
+  await view.unmount()
+})
+
 test('shows first steps before any agent reports and opens help without calling Orca', async () => {
-  for (const context of [null, workspace]) {
-    const empty = await show({ agents: [] }, context)
-    assert.ok(empty.find({ type: 'Text', text: /use its agent menu/ }))
-    await empty.unmount()
-  }
+  const empty = await show({ agents: [] }, null)
+  assert.ok(empty.find({ type: 'Text', text: /use its agent menu/ }))
+  await empty.unmount()
   const view = await show({ agents: [row('grok', 'waiting'), row('antigravity', 'working')] })
   heading(view, 'Grok needs you')
   assert.ok(view.find({ text: 'Antigravity' }))
@@ -532,6 +560,29 @@ test('puts decisions first, without treating a blocked agent as permission to pr
     view.findAll({ type: 'Badge' }).map((b) => b.text),
     ['Needs input', 'Check results', 'Working']
   )
+  await view.unmount()
+})
+
+test('review guidance follows completion without sending messages or verifying tasks', async () => {
+  const view = await show({ agents: [row('codex', 'working')] })
+  const review = { label: 'How do I check the result?' }
+  assert.equal(view.find(review), null)
+  view.host.respond('agents.list', { agents: [row('codex', 'done')] })
+  await view.emit('agent.status.changed', { ...change, state: 'done' })
+  const count = view.host.calls.length
+  const saved = JSON.stringify(view.persisted)
+  await view.toggle(review)
+  await view.toggle({ label: 'Advice or a plan' })
+  assert.ok(view.find({ text: /Enter an invalid email/ }))
+  await view.toggle({ label: 'A change to my app' })
+  assert.ok(view.find({ text: /preview with test data/ }))
+  await view.toggle({ label: 'Something went wrong or I’m unsure' })
+  assert.ok(view.find({ text: /I expected/ }))
+  assert.equal(view.host.calls.length, count)
+  assert.equal(JSON.stringify(view.persisted), saved)
+  view.host.respond('agents.list', { agents: [row('codex', 'working')] })
+  await view.emit('agent.status.changed', { ...change, state: 'working' })
+  assert.equal(view.find(review), null)
   await view.unmount()
 })
 

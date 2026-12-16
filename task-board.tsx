@@ -2,7 +2,6 @@ import {
   atom,
   Button,
   Collapsible,
-  Input,
   Heading,
   Checkbox,
   read,
@@ -19,6 +18,8 @@ import { dailyBrief, dayKey, focusTask, prerequisite, sharedAreas, type Report }
 import { keep, saving } from './workspace-save'
 
 import { BuildBoard, ProductMap } from './product-map'
+import { BuildWithMe, chooseBuild } from './build-with-me'
+import { FirstVersion, resetPlan, NewFeature } from './first-version'
 import { stages, validList, snapshot, validDays, type SavedTask } from './feature-records'
 export { stages }
 
@@ -36,7 +37,6 @@ export const items = atom<Task[]>([])
 
 const saved = atom<SavedTask[]>('checklist', [], { persist: 'workspace' })
 
-const title = atom('')
 let sequence = 0
 let featureSequence = 0
 
@@ -62,6 +62,8 @@ function record() {
   )
 }
 export function resetBoard(clear = false) {
+  resetPlan(clear)
+  chooseBuild()
   if (clear) {
     keep(saved, [])
     keep(history, [])
@@ -84,7 +86,6 @@ export function resetBoard(clear = false) {
     items,
     rows.map((t) => ({ ...t, featureId: t.featureId ?? ++featureSequence, id: ++sequence }))
   )
-  set(title, '')
 }
 
 export function resetTest() {
@@ -200,12 +201,26 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
   const chats = agents.flatMap((a) =>
     a.slot ? [{ value: String(a.slot), label: `${a.name} · Chat ${a.slot}` }] : []
   )
-  const name = read(title).trim()
   const full = tasks.length >= 10
   return (
     <Stack gap="sm">
       <Heading level={2}>Build Board</Heading>
       <BuildBoard tasks={tasks} />
+      {!invalid && (
+        <FirstVersion
+          titles={tasks.map((t) => t.title)}
+          start={featureSequence + 1}
+          append={(rows) => {
+            const additions = rows.map((row) => ({ ...row, id: ++sequence }))
+            set(items, [...tasks, ...additions])
+            chooseBuild(additions[0].id)
+            featureSequence += rows.length
+            set(preview, null)
+            record()
+          }}
+        />
+      )}
+      {!invalid && <BuildWithMe tasks={tasks} update={update} edit={editDetails} />}
       {tasks.length > 0 && <ProductMap tasks={tasks} edit={editDetails} />}
       <Collapsible
         title="Edit features"
@@ -258,34 +273,19 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
             </Button>
           )}
           {!full ? (
-            <Stack gap="xs">
-              <Input
-                label="New feature"
-                placeholder="Let people create a profile"
-                maxLength={60}
-                value={read(title)}
-                onChange={(v) => set(title, v.slice(0, 60))}
-              />
-              <Button
-                size="sm"
-                disabled={!name}
-                onPress={() => {
-                  const value = read(title).trim()
-                  if (!value || read(items).length >= 10) {
-                    return
-                  }
-                  set(preview, null)
-                  set(items, [
-                    ...read(items),
-                    { id: ++sequence, featureId: ++featureSequence, title: value, stage: 'next' }
-                  ])
-                  record()
-                  set(title, '')
-                }}
-              >
-                Add feature
-              </Button>
-            </Stack>
+            <NewFeature
+              add={(value) => {
+                if (!value || read(items).length >= 10) {
+                  return
+                }
+                set(preview, null)
+                set(items, [
+                  ...read(items),
+                  { id: ++sequence, featureId: ++featureSequence, title: value, stage: 'next' }
+                ])
+                record()
+              }}
+            />
           ) : (
             <Text>Ten features tracked. Remove a feature to make room.</Text>
           )}

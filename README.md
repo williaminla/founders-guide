@@ -6,6 +6,16 @@
 
 Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
 
+## Build with me
+
+Open a workspace and select the book icon. Under **Build Board**, try **Plan a first version → Study tool** or write your own plan. Check the preview, then choose **Add plan to board**. Already have a board? Open **Build with me** and choose a feature.
+
+1. **Ask for a plan.** Write one observable test. Review the suggested wording and copy it into your agent chat yourself. Mark Building when the plan makes sense.
+2. **Build one small change.** Check the chat before asking for work. If you need a decision, pause and use **Edit features → Pick up later**. Mark the feature ready when you have a preview.
+3. **Try it yourself.** Use sample data. If the check fails, expand **It didn’t work** for a follow-up question and return to Building. Only confirm success after testing. This never publishes your app.
+
+The walkthrough uses the board’s saved stage and next check. Select a feature to resume it. Test wording appears in the planning example, so leave out sensitive information. The Guide doesn’t send it.
+
 ## Start with Mission Control
 
 Select a workspace. Mission Control shows a recommended action, decisions and results to check, and your three highest-priority chats. Expand the remaining chats to see more. Waiting agents come first, oldest known request first. An agent finishing is a prompt to review, not proof the work passed.
@@ -25,6 +35,8 @@ Expand **Daily briefing** for what you verified today and yesterday, unfinished 
 Orca restores your checklist when you open the Guide. Checklist history shows the last seven days with edits, not a transcript of agent activity. Refresh status if you leave the panel open overnight.
 
 ## Build Board and Product Map
+
+Open **Plan a first version** to start from scratch or edit a study tool, portfolio or daily planner example. Name your project area, one thing someone can do and how to test it. Optionally add a dependent feature and an idea to revisit later. The workspace keeps one unfinished plan unless you’re in temporary or private mode. **Add plan to board** adds the previewed features, links the second to the first in Product Map, saves the test under Pick up later and clears the draft. No agent starts. Existing features stay in place.
 
 Open **Edit features** to add something people should be able to do. Move it through Ideas, To build, Building, Needs a decision, Ready to test and Verified as appropriate. You control progress. **Live** is a separate confirmation after verification, not a deployment action. Reopening clears that confirmation.
 
@@ -81,7 +93,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
 
-Prefer a download? [Download v0.7.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.7.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v0.8.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v0.8.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

@@ -7,7 +7,7 @@ export function Privacy({ resume }: { resume: (clear?: boolean) => void }) {
     <Stack gap="xs">
       <Text muted size="xs">
         {active
-          ? 'Autosave on · Tasks, history, notes and lessons stay in this workspace. Sharing is manual.'
+          ? 'Autosave on · Plans, tasks, history, notes and lessons stay in this workspace. Sharing is manual.'
           : read(temporary)
             ? 'Private session · Nothing here will be saved. Leaving discards private edits.'
             : 'Temporary only · Reopen the Guide in this workspace to check saving.'}
@@ -36,7 +36,7 @@ export function Privacy({ resume }: { resume: (clear?: boolean) => void }) {
             (read(confirmClear) ? (
               <Stack gap="xs">
                 <Text tone="warning">
-                  Erase tasks, recovery copies, history, notes and lesson settings for this
+                  Erase plans, tasks, recovery copies, history, notes and lesson settings for this
                   workspace? This cannot be undone.
                 </Text>
                 <Button

@@ -1,6 +1,140 @@
 import { assert, mockHost, mount, test, type TestPanel } from 'orca/testing'
 import * as panel from './panel'
 const workspace = { workspaceId: 'folder:test', displayName: 'Demo', branch: '', terminals: [] }
+const plan = { label: 'Plan a first version' }
+const addPlan = { type: 'Button' as const, text: 'Add plan to board' }
+const guide = { label: 'Build with me' }
+const begin = { text: 'I reviewed the plan · mark Building' }
+const tryPreview = { text: 'I have a preview to test' }
+const verify = { text: 'I tested it and it works' }
+
+test('plan to preview to retry to verification keeps the next feature locked until verified', async () => {
+  const view = await mount(panel, { host: planHost() })
+  const calls = view.host.calls.length
+  await view.toggle(plan)
+  await view.press({ text: 'Study tool' })
+  await view.press(addPlan)
+  await view.toggle(guide)
+  const feature = { label: 'Feature to work on' }
+  const options = view.find(feature)?.props.options as { value: string }[]
+  assert.equal(
+    view.find({ label: 'How will I test this?' })?.props.value,
+    'Reopen the card and check both sides.'
+  )
+  await view.select(feature, options[1].value)
+  assert.equal(view.find(begin), null)
+  await view.press({ text: 'Work on Create a flashcard' })
+  await view.press(begin)
+  await view.press(tryPreview)
+  await view.toggle({ label: 'It didn’t work' })
+  await view.press({ text: 'Return to Building' })
+  assert.ok(view.find({ type: 'Text', text: 'Building · 1' }))
+  await view.press(tryPreview)
+  await view.press(verify)
+  assert.ok(view.find({ type: 'Text', text: /You verified “Create a flashcard”/ }))
+  assert.equal(JSON.stringify(view.persisted).includes('"live":true'), false)
+  await view.press({ text: 'Continue with Quiz yourself with saved cards' })
+  assert.ok(view.find(begin)?.disabled)
+  assert.equal(view.host.calls.length, calls)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('a legacy feature requires a personal check and resumes its decision after reopening', async () => {
+  const view = await mount(panel, {
+    host: planHost(),
+    persisted: { workspace: { checklist: [{ title: 'My page', stage: 'next' }] } }
+  })
+  await view.toggle(guide)
+  assert.ok(view.find(begin)?.disabled)
+  await view.type({ label: 'How will I test this?' }, 'Open it on a phone')
+  await view.press(begin)
+  await view.press({ text: 'I need a decision' })
+  const persisted = view.persisted
+  await view.unmount()
+  const again = await mount(panel, { host: planHost(), persisted })
+  await again.toggle(guide)
+  await again.press({ text: 'I resolved it · resume building' })
+  assert.equal(again.find({ label: 'How will I test this?' })?.props.value, 'Open it on a phone')
+  await again.press(tryPreview)
+  assert.ok(again.find(verify))
+  await again.unmount()
+})
+function planHost() {
+  return mockHost({
+    results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+  })
+}
+test('a draft resumes without adding features, then links only the planned steps locally', async () => {
+  const view = await mount(panel, {
+    host: planHost(),
+    persisted: { workspace: { checklist: [{ title: 'Home', stage: 'done', featureId: 9 }] } }
+  })
+  await view.toggle(plan)
+  await view.press({ text: 'Study tool' })
+  await view.type({ label: 'What can someone do first?' }, 'Write a question', { replace: true })
+  const persisted = view.persisted
+  assert.deepEqual(persisted.workspace.checklist, [{ title: 'Home', stage: 'done', featureId: 9 }])
+  await view.unmount()
+  const again = await mount(panel, { host: planHost(), persisted })
+  const count = again.host.calls.length
+  await again.toggle(plan)
+  assert.ok(again.find({ type: 'Text', text: 'Build first: Write a question' }))
+  await again.press(addPlan)
+  assert.ok(again.find({ type: 'Text', text: /Plan added/ }))
+  assert.equal(again.find(addPlan), null)
+  assert.equal(again.persisted.workspace.firstVersion, null)
+  assert.deepEqual(again.persisted.workspace.checklist, [
+    { title: 'Home', stage: 'done', featureId: 9 },
+    {
+      title: 'Write a question',
+      section: 'Study tool',
+      featureId: 10,
+      stage: 'next',
+      nextCheck: 'Reopen the card and check both sides.'
+    },
+    {
+      title: 'Quiz yourself with saved cards',
+      section: 'Study tool',
+      featureId: 11,
+      requires: 10,
+      stage: 'next'
+    },
+    { title: 'Share decks with friends', section: 'Study tool', featureId: 12, stage: 'idea' }
+  ])
+  assert.equal(again.host.calls.length, count)
+  await again.unmount()
+})
+test('duplicate names and insufficient space keep the existing board untouched', async () => {
+  const checklist = Array.from({ length: 9 }, (_, i) => ({
+    title: i ? `Feature ${i}` : 'ADD A TASK',
+    stage: 'next'
+  }))
+  const view = await mount(panel, { host: planHost(), persisted: { workspace: { checklist } } })
+  await view.toggle(plan)
+  await view.press({ text: 'Daily planner' })
+  assert.ok(view.find({ type: 'Text', text: /appears twice/ }))
+  assert.ok(view.find({ type: 'Text', text: /has 1 left/ }))
+  assert.ok(view.find(addPlan)?.disabled)
+  assert.deepEqual(view.persisted.workspace.checklist, checklist)
+  await view.unmount()
+})
+test('private planning and adding features leave no workspace draft or checklist', async () => {
+  const view = await mount(panel, { host: planHost() })
+  await view.toggle({ label: 'Privacy and saving' })
+  await view.press({ text: 'Start private session' })
+  await view.toggle(plan)
+  await view.press({ text: 'Portfolio' })
+  await view.press(addPlan)
+  await view.toggle(guide)
+  await view.press(begin)
+  await view.press(tryPreview)
+  await view.press(verify)
+  assert.deepEqual(view.persisted.workspace, {})
+  await view.press({ text: 'Discard private session' })
+  assert.equal(JSON.stringify(view.tree()).includes('Show one project'), false)
+  await view.unmount()
+})
 function heading(view: TestPanel, text: string) {
   assert.ok(view.find({ type: 'Heading', text }))
   assert.deepEqual(view.errors, [])

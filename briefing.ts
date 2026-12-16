@@ -118,7 +118,7 @@ export function dailyBrief(
       } else if (!agents.length) {
         next = tasks.length
           ? 'Your checklist is clear. Pick the next customer problem to solve.'
-          : 'Open Plan a first version to turn your idea into a small build you can test.'
+          : 'New here? Open Build My Team for your first mission. Already working? Check the original chat before sending anything again.'
       }
     }
   }

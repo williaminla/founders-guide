@@ -1,4 +1,5 @@
-import { assert, mockHost, mount, test } from 'orca/testing'
+import { assert, mockHost, test } from 'orca/testing'
+import { mountFull as mount } from './full-guide-fixture'
 import * as panel from './panel'
 
 const launch = { label: 'Ready to Launch?' }

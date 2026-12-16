@@ -18,6 +18,9 @@ import {
   type PanelContext
 } from 'orca'
 import { MissionControl } from './mission-control'
+import { brief } from './briefing'
+import { BuildMyTeam, resetTeam } from './build-my-team'
+import { resumeMission } from './first-mission'
 import { Adventure, resumeAdventure } from './adventure'
 import { BuilderHelp, resetHelp } from './builder-help'
 import { observe, type Snapshot } from './orca-status'
@@ -28,11 +31,14 @@ import { DailyBriefing, items, TaskBoard, resetBoard, syncBoard } from './task-b
 import { BuildTogether, projectGoal, resetNotes } from './build-together'
 
 const snapshot = atom<Snapshot>({ kind: 'loading' })
+const full = atom(false)
 const choice = atom('')
 const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
 let refresh: () => void
 function resume(clear = false) {
+  resetTeam()
+  resumeMission(clear)
   resumeAdventure(clear)
   resetHelp()
   set(names, {})
@@ -212,13 +218,6 @@ function TaskGuide() {
 function FirstChat() {
   return (
     <Stack gap="sm">
-      <Text>
-        Already started a chat? Check that it’s in the workspace named above. A terminal alone
-        doesn’t tell the Guide whether an agent is working.
-      </Text>
-      <Button size="sm" variant="outline" icon="refresh" onPress={refresh}>
-        Check for agents
-      </Button>
       <Collapsible title="Try your first Codex chat">
         <Stack gap="sm">
           <Text>
@@ -244,6 +243,9 @@ function FirstChat() {
           </Text>
         </Stack>
       </Collapsible>
+      <Button size="sm" variant="outline" icon="refresh" onPress={refresh}>
+        Check for agents
+      </Button>
     </Stack>
   )
 }
@@ -308,6 +310,8 @@ export default function Panel() {
     )
   }
 
+  const status = brief(view.agents)
+  const expanded = read(full)
   return (
     <Stack gap="md">
       <Row justify="between" align="center">
@@ -322,49 +326,76 @@ export default function Panel() {
           onPress={refresh}
         />
       </Row>
-      <BuilderHelp view={view} />
-      <MissionControl
-        reports={view.agents}
-        names={read(names)}
-        goal={projectGoal()}
-        checked={view.checked}
-        rename={(slot, value) => {
-          const live = read(snapshot)
-          if (live.kind === 'ready' && live.agents.some((a) => a.slot === slot)) {
-            set(names, { ...read(names), [slot]: value.slice(0, 60) })
-          }
-        }}
-      />
-      <Privacy resume={resume} />
-      <TaskBoard agents={view.agents} />
-      {view.agents.length === 0 && <FirstChat />}
-      <Collapsible
-        title="Daily briefing"
-        description={`${read(items).filter((t) => t.stage === 'done').length} of ${read(items).length} tasks verified`}
-      >
-        <DailyBriefing agents={view.agents} />
-      </Collapsible>
-      <BuildTogether />
-      <Adventure tasks={read(items)} />
-      <Coach />
-      <TaskGuide />
-      <OpenAgent expanded={false} />
-      <Separator />
-      <Stack gap="xs">
-        <Text size="xs" muted>
-          Read-only · Checked <RelativeTime at={view.checked} />
-        </Text>
-        <Collapsible title="How do we know?">
-          <Text>
-            Orca reports the last known status of each agent. “Needs input” means waiting or
-            blocked. “Check results” means Orca reports done, not that the work passed review.
-          </Text>
-          <Text>
-            The Guide doesn’t read conversations, run commands or send anything to AI. Respond in
-            the original conversation.
-          </Text>
-        </Collapsible>
-      </Stack>
+      {!expanded && (
+        <Stack gap="sm">
+          {view.agents.length > 0 && (
+            <Box background="muted" radius="md" padding="sm" gap="xs">
+              <Heading level={2}>{status.title}</Heading>
+              <Text>{status.next}</Text>
+              <Text muted size="xs">
+                {status.limit}
+              </Text>
+            </Box>
+          )}
+          {read(items).length > 0 && (
+            <Text>Build Board · {read(items).length} saved or active tasks</Text>
+          )}
+          <BuildMyTeam simple />
+          <Privacy resume={resume} />
+        </Stack>
+      )}
+      <Button variant="outline" size="sm" onPress={() => set(full, !expanded)}>
+        {expanded ? 'Back to simple view' : 'Show full Guide'}
+      </Button>
+      {expanded && (
+        <>
+          <MissionControl
+            reports={view.agents}
+            names={read(names)}
+            goal={projectGoal()}
+            checked={view.checked}
+            rename={(slot, value) => {
+              const live = read(snapshot)
+              if (live.kind === 'ready' && live.agents.some((a) => a.slot === slot)) {
+                set(names, { ...read(names), [slot]: value.slice(0, 60) })
+              }
+            }}
+          />
+          <Privacy resume={resume} />
+          {!view.agents.length && !read(items).length && <BuildMyTeam />}
+          {view.agents.length === 0 && <FirstChat />}
+          <BuilderHelp view={view} />
+          <TaskBoard agents={view.agents} />
+          {(view.agents.length > 0 || read(items).length > 0) && <BuildMyTeam />}
+          <Collapsible
+            title="Daily briefing"
+            description={`${read(items).filter((t) => t.stage === 'done').length} of ${read(items).length} tasks verified`}
+          >
+            <DailyBriefing agents={view.agents} />
+          </Collapsible>
+          <BuildTogether />
+          <Adventure tasks={read(items)} />
+          <Coach />
+          <TaskGuide />
+          <OpenAgent expanded={false} />
+          <Separator />
+          <Stack gap="xs">
+            <Text size="xs" muted>
+              Read-only · Checked <RelativeTime at={view.checked} />
+            </Text>
+            <Collapsible title="How do we know?">
+              <Text>
+                Orca reports the last known status of each agent. “Needs input” means waiting or
+                blocked. “Check results” means Orca reports done, not that the work passed review.
+              </Text>
+              <Text>
+                The Guide doesn’t read conversations, run commands or send anything to AI. Respond
+                in the original conversation.
+              </Text>
+            </Collapsible>
+          </Stack>
+        </>
+      )}
     </Stack>
   )
 }

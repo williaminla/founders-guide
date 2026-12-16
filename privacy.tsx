@@ -7,7 +7,7 @@ export function Privacy({ resume }: { resume: (clear?: boolean) => void }) {
     <Stack gap="xs">
       <Text muted size="xs">
         {active
-          ? 'Autosave on · Quests, observations, plans, tasks, launch checks, trial results, history, notes and lessons stay in this workspace. Sharing is manual.'
+          ? 'Autosave on · Saved in this workspace only.'
           : read(temporary)
             ? 'Private session · Nothing here will be saved. Leaving discards private edits.'
             : 'Temporary only · Reopen the Guide in this workspace to check saving.'}
@@ -36,9 +36,9 @@ export function Privacy({ resume }: { resume: (clear?: boolean) => void }) {
             (read(confirmClear) ? (
               <Stack gap="xs">
                 <Text tone="warning">
-                  Erase quests, observations, plans, tasks, launch checks, trial results, recovery
-                  copies, history, notes and lesson settings for this workspace? This cannot be
-                  undone.
+                  Erase mission progress, quests, observations, plans, tasks, launch checks, trial
+                  results, recovery copies, history, notes and lesson settings for this workspace?
+                  This cannot be undone.
                 </Text>
                 <Button
                   size="sm"

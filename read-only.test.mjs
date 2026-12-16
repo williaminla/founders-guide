@@ -34,6 +34,8 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     'build-together.tsx',
     'workspace-save.ts',
     'privacy.tsx',
+    'build-my-team.tsx',
+    'first-mission.tsx',
     'mission-control.tsx',
     'adventure.tsx',
     'quest-deck.ts',
@@ -53,6 +55,8 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     './briefing',
     './briefing',
     './briefing',
+    './briefing',
+    './build-my-team',
     './build-together',
     './build-with-me',
     './builder-help',
@@ -65,6 +69,8 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     './feature-records',
     './feature-records',
     './feature-records',
+    './first-mission',
+    './first-mission',
     './first-version',
     './founder-council',
     './founder-simulator',
@@ -91,6 +97,9 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     './workspace-save',
     './workspace-save',
     './workspace-save',
+    './workspace-save',
+    'orca',
+    'orca',
     'orca',
     'orca',
     'orca',
@@ -116,7 +125,7 @@ test('runtime dependencies and host calls stay within the status-only boundary',
     ['workspace.readContext', 'agents.list', 'workspace.readContext']
   )
   const allowed =
-    /'(learning|checklist|briefings|removed|firstVersion|launchReview|projectMemory|adventure)',\s*(?:\[\]|null),\s*\{\s*persist: 'workspace'\s*\}/g
+    /'(learning|checklist|briefings|removed|firstVersion|launchReview|projectMemory|firstMission|adventure)',\s*(?:\[\]|null),\s*\{\s*persist: 'workspace'\s*\}/g
   assert.deepEqual(
     [...runtime.matchAll(allowed)].map((m) => m[1]),
     [
@@ -127,6 +136,7 @@ test('runtime dependencies and host calls stay within the status-only boundary',
       'firstVersion',
       'launchReview',
       'projectMemory',
+      'firstMission',
       'adventure'
     ]
   )

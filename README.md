@@ -8,7 +8,19 @@ Earlier preview with fictional data. The current version also includes a goal pi
 
 ## Start here
 
-Open the book in Orca’s sidebar. **Mission Control** shows which chats need you. **Build Board** tracks what you plan to build, what’s underway and what you’ve personally tested. When you have a preview, **Ready to Launch?** helps you try it with one person and turn their feedback into a concrete improvement.
+Open the book in Orca’s sidebar. Simple view shows one step at a time. Pick an example or type a small goal. Directions like **Bots → + → New group** tell you where to click; the Guide can’t watch your pointer or highlight other windows.
+
+Choose **Show full Guide** for Mission Control, the Build Board and more lessons. **Back to simple view** returns to your step.
+
+## Build My Team
+
+Open **Build My Team** under Mission Control. Your first mission is to build a team and test one small improvement. Choose a goal, reuse or create three roles, check the group in Orca, review one proposed change and try it yourself. Already have **Founder’s Guide Team**? Check Guide Designer, Guide Builder and Guide Reviewer instead of creating duplicates.
+
+The checklist saves your goal, step, role checks, group confirmation, decision and test outcome in this workspace unless you start a private session. Leave out private details. The Guide cannot see your bots, send messages, approve changes or verify a result. You do those things yourself. **Restart mission** clears only this checklist.
+
+Prefer one chat? Expand **Just help me choose one role**. Choose your immediate goal and an available agent for a suggested role and message. These quick choices are temporary.
+
+Try a single chat first. For recurring work, expand **Optional: create a reusable bot**. Check the project, agent and permissions in Orca; the role description is guidance, not an access restriction. One subscription can support different roles in separate chats, subject to plan limits. If work is underway, Mission Control and the Build Board come first.
 
 ## I’m stuck
 
@@ -117,9 +129,9 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 1. Open **Settings → Plugins → Add plugin → From a Git URL…**.
 2. Paste `https://github.com/williaminla/founders-guide` and select **Continue**.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
-4. Open a workspace and select the **book** in the right sidebar. Expand **How do I open an agent?** for a walkthrough.
+4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.0.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.0.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.1.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.1.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

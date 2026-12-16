@@ -1,4 +1,5 @@
-import { assert, hostError, mockHost, mount, test, type TestPanel } from 'orca/testing'
+import { assert, hostError, mockHost, test, type TestPanel } from 'orca/testing'
+import { mountFull as mount } from './full-guide-fixture'
 import * as panel from './panel'
 
 const workspace = {
@@ -685,6 +686,7 @@ test('no selection reads no agents; folder workspaces need no Git branch', async
   const folder = { workspaceId: 'folder:demo', displayName: 'My app', branch: '', terminals: [] }
   view.host.respond('workspace.readContext', folder)
   await view.emit('workspace.changed', { context: folder })
+  await view.press({ text: 'Show full Guide' })
   heading(view, 'No agent updates yet')
   assert.ok(view.find({ text: 'My app' }))
   assert.ok(view.find({ text: /does not mean work has stopped/ }))
@@ -696,11 +698,8 @@ test('private metadata, custom agent names and unrelated events never reach the 
     { agents: [row('private-agent', 'waiting')] },
     { ...workspace, displayName: 'C:\\Users\\private-user\\shop' }
   )
-  await view.emit('agent.status.changed', {
-    ...change,
-    workspaceId: 'private-other',
-    state: 'done'
-  })
+  const other = { ...change, workspaceId: 'private-other', state: 'done' as const }
+  await view.emit('agent.status.changed', other)
   heading(view, 'Agent needs you')
   await view.toggle({ label: 'How do we know?' })
   assert.ok(view.find({ text: /doesn’t read conversations/ }))

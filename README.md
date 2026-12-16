@@ -8,6 +8,10 @@ Earlier preview with fictional data. The current version also includes a goal pi
 
 ## Start here
 
+Select the book in Orca’s right sidebar, then **Practice the clicks**. Follow the arrow in the miniature sidebar. Try adding a Builder, putting three helpers in a group and asking for a plan. A wrong click gives you a hint. **Back to my mission** leaves practice at any time.
+
+This is a simplified rehearsal, not a live overlay. The names and replies are examples. Practice never creates bots, sends messages or saves progress. In the real Bots screen, reuse helpers you have and check the project and permissions first.
+
 Open the book in Orca’s sidebar. Simple view shows one step at a time. Pick an example or type a small goal. Directions like **Bots → + → New group** tell you where to click; the Guide can’t watch your pointer or highlight other windows.
 
 Choose **Show full Guide** for Mission Control, the Build Board and more lessons. **Back to simple view** returns to your step.
@@ -131,7 +135,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.1.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.1.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.2.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.2.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

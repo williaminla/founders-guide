@@ -3,7 +3,7 @@
   "id": "founders-guide",
   "name": "Founder’s Guide",
   "publisher": "williaminla",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "See which agents need you, track features, test changes and decide what to build next. Read-only with no AI requests.",
   "engines": { "orca": ">=1.4.310" },
   "pluginApi": 1,

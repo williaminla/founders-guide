@@ -3,6 +3,47 @@ import { mountFull as mount } from './full-guide-fixture'
 import * as panel from './panel'
 
 const team = { label: 'Build My Team' }
+test('practice teaches wrong turns and leaves the mission and host untouched', async () => {
+  const view = await simple(panel, { host: host() })
+  await view.type({ label: 'What should be easier?' }, 'My own goal')
+  const before = JSON.stringify(view.persisted)
+  const calls = view.host.calls.length
+  const press = (text: string) => view.press({ type: 'Button', text })
+  for (const text of [
+    'Practice the clicks',
+    '→ +',
+    'New group',
+    '→ New bot',
+    '→ Start from scratch',
+    '→ Create',
+    '→ +',
+    'New bot',
+    '→ New group',
+    'Ask for a plan'
+  ]) {
+    await press(text)
+  }
+  assert.ok(view.find({ text: /Create your practice group first/ }))
+  await press('Create')
+  assert.ok(view.find({ text: /Pick all three names first/ }))
+  await press('→ Designer')
+  await press('Back')
+  await press('→ New group')
+  await press('✓ Designer')
+  for (const text of ['→ Designer', '→ Builder', '→ Reviewer', '→ Create', '→ My team', '→ Send']) {
+    await press(text)
+  }
+  assert.ok(view.find({ text: /pretend reply/ }))
+  await press('Practice again')
+  assert.ok(view.find({ text: '→ +' }))
+  await press('Back to my mission')
+  assert.equal(view.find({ label: 'What should be easier?' })?.props.value, 'My own goal')
+  assert.equal(view.host.calls.length, calls)
+  assert.equal(JSON.stringify(view.persisted), before)
+  assert.deepEqual(view.errors, [])
+  assert.deepEqual(view.warnings, [])
+  await view.unmount()
+})
 const next = { type: 'Button' as const, text: 'Continue' }
 const improvement = { label: 'What should be easier?' }
 test('simple view keeps waiting chats and the current step across view switches', async () => {

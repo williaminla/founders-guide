@@ -18,6 +18,7 @@ import {
   type PanelContext
 } from 'orca'
 import { MissionControl } from './mission-control'
+import { moveTour, practicing, PracticeButton, PracticeTour } from './practice-tour'
 import { brief } from './briefing'
 import { BuildMyTeam, resetTeam } from './build-my-team'
 import { resumeMission } from './first-mission'
@@ -37,6 +38,7 @@ const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
 let refresh: () => void
 function resume(clear = false) {
+  moveTour()
   resetTeam()
   resumeMission(clear)
   resumeAdventure(clear)
@@ -310,6 +312,9 @@ export default function Panel() {
     )
   }
 
+  if (practicing()) {
+    return <PracticeTour />
+  }
   const status = brief(view.agents)
   const expanded = read(full)
   return (
@@ -340,6 +345,7 @@ export default function Panel() {
           {read(items).length > 0 && (
             <Text>Build Board · {read(items).length} saved or active tasks</Text>
           )}
+          <PracticeButton />
           <BuildMyTeam simple />
           <Privacy resume={resume} />
         </Stack>

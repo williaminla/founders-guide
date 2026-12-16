@@ -1,8 +1,21 @@
-import { Collapsible, Heading, Input, Select, Stack, Text } from 'orca'
+import {
+  atom,
+  Box,
+  Button,
+  Collapsible,
+  Grid,
+  Heading,
+  Input,
+  read,
+  Select,
+  set,
+  Stack,
+  Text
+} from 'orca'
 import { canLink, prerequisite, type ChecklistEntry } from './briefing'
 
-import { stages } from './feature-records'
-type Feature = ChecklistEntry & { id: number }
+import { stages, type SavedTask } from './feature-records'
+type Feature = SavedTask & { id: number }
 
 function dependency(tasks: Feature[], task: Feature) {
   if (!task.requires) {
@@ -61,6 +74,124 @@ export function BuildBoard({ tasks }: { tasks: Feature[] }) {
   )
 }
 
+const places = [
+  [
+    'garden',
+    '🌱 Garden',
+    'Ideas to grow',
+    'Pick the smallest idea you could try in one afternoon.'
+  ],
+  [
+    'workshop',
+    '🛠 Workshop',
+    'Planned or building',
+    'Open Build with me to plan the next small change.'
+  ],
+  [
+    'lab',
+    '🧪 Lab',
+    'Ready to test',
+    'Try a sample in Build with me. What happens if you make a mistake?'
+  ],
+  [
+    'block',
+    '🚧 Detour',
+    'Needs attention',
+    'Resolve the decision or prerequisite before moving forward.'
+  ],
+  ['museum', '🏛 Museum', 'Verified by you', 'Open Ready to Launch? before inviting someone.'],
+  ['town', '🏡 Town', 'Marked live by you', 'Check the Reality Meter. Available doesn’t mean used.']
+] as const
+const district = atom('workshop')
+export function resetMap() {
+  set(district, 'workshop')
+}
+function location(tasks: Feature[], t: Feature) {
+  const prior = prerequisite(tasks, t)
+  if (
+    t.stage === 'stuck' ||
+    t.checks?.main === 'fail' ||
+    t.checks?.mistake === 'fail' ||
+    (t.requires && (!prior || prior.stage !== 'done' || !canLink(tasks, t, prior)))
+  ) {
+    return 'block'
+  }
+  if (t.stage === 'done') {
+    return t.live ? 'town' : 'museum'
+  }
+  if (t.stage === 'review') {
+    return 'lab'
+  }
+  return t.stage === 'idea' ? 'garden' : 'workshop'
+}
+function LivingMap({ tasks }: { tasks: Feature[] }) {
+  const districts = places.map(([id, name, meaning, hint]) => ({
+    id,
+    name,
+    meaning,
+    hint,
+    rows: tasks.filter((t) => location(tasks, t) === id)
+  }))
+  const chosen =
+    districts.find((d) => d.id === read(district) && d.rows.length) ??
+    districts.find((d) => d.rows.length)
+  if (!chosen) {
+    return null
+  }
+  return (
+    <Collapsible
+      title="Living Product Map"
+      description={`${districts.filter((d) => d.rows.length).length} of 6 places active`}
+    >
+      <Stack gap="sm">
+        <Text muted size="xs">
+          Explore a place. Features move when you update your board.
+        </Text>
+        <Grid columns={2} gap="xs">
+          {districts.map((d) => (
+            <Button
+              key={d.id}
+              size="sm"
+              variant={d === chosen ? 'outline' : 'ghost'}
+              disabled={!d.rows.length}
+              onPress={() => set(district, d.id)}
+            >
+              {d.name} · {d.rows.length}
+            </Button>
+          ))}
+        </Grid>
+        <Box background="muted" padding="sm" radius="md" gap="xs">
+          <Text weight="semibold">
+            {chosen.name} · {chosen.meaning}
+          </Text>
+          {chosen.rows.map((t) => (
+            <Stack key={t.id} gap="xs">
+              <Text>
+                {t.title} · {stages.find((s) => s.value === t.stage)?.label}
+              </Text>
+              {t.requires && (
+                <Text muted size="xs">
+                  {dependency(tasks, t)}
+                </Text>
+              )}
+              {t.verifiedDay && (
+                <Text muted size="xs">
+                  Verified {t.verifiedDay}
+                </Text>
+              )}
+              {t.nextCheck && (
+                <Text muted size="xs">
+                  Try: {t.nextCheck}
+                </Text>
+              )}
+            </Stack>
+          ))}
+          <Text>{chosen.hint}</Text>
+        </Box>
+      </Stack>
+    </Collapsible>
+  )
+}
 export function ProductMap({
   tasks,
   edit
@@ -78,6 +209,7 @@ export function ProductMap({
   return (
     <Collapsible title="Product Map" description="Group features and choose what comes first">
       <Stack gap="sm">
+        <LivingMap tasks={tasks} />
         <Text>
           Give related features the same area, like Accounts. Choose one feature to verify first if
           another depends on it.

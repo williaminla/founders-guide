@@ -7,6 +7,8 @@ const guide = { label: 'Build with me' }
 const begin = { text: 'I reviewed the plan · mark Building' }
 const tryPreview = { text: 'I have a preview to test' }
 const verify = { text: 'I tested it and it works' }
+const main = { label: 'Your main check' }
+const mistake = { label: 'One common mistake' }
 
 test('plan to preview to retry to verification keeps the next feature locked until verified', async () => {
   const view = await mount(panel, { host: planHost() })
@@ -23,14 +25,24 @@ test('plan to preview to retry to verification keeps the next feature locked unt
   )
   await view.select(feature, options[1].value)
   assert.equal(view.find(begin), null)
+  await view.toggle({ label: 'Explain “Prerequisite”' })
+  assert.ok(view.find({ type: 'Text', text: /Something you need to check first/ }))
   await view.press({ text: 'Work on Create a flashcard' })
   await view.press(begin)
   await view.press(tryPreview)
+  await view.toggle({ label: 'Explain “Preview”' })
+  assert.ok(view.find({ type: 'Text', text: /can still use real services/ }))
+  await view.select(main, 'fail')
   await view.toggle({ label: 'It didn’t work' })
   await view.press({ text: 'Return to Building' })
   assert.ok(view.find({ type: 'Text', text: 'Building · 1' }))
   await view.press(tryPreview)
+  assert.equal(view.find(main)?.props.value, 'fail')
+  await view.select(main, 'pass')
+  await view.select(mistake, 'skip')
   await view.press(verify)
+  await view.toggle({ label: 'Explain “Live”' })
+  assert.ok(view.find({ type: 'Text', text: /address your users actually visit/ }))
   assert.ok(view.find({ type: 'Text', text: /You verified “Create a flashcard”/ }))
   assert.equal(JSON.stringify(view.persisted).includes('"live":true'), false)
   await view.press({ text: 'Continue with Quiz yourself with saved cards' })
@@ -60,6 +72,56 @@ test('a legacy feature requires a personal check and resumes its decision after 
   assert.ok(again.find(verify))
   await again.unmount()
 })
+test('failed checks survive reopening without the report or any extra host calls', async () => {
+  const view = await mount(panel, {
+    host: planHost(),
+    persisted: {
+      workspace: { checklist: [{ title: 'Signup', stage: 'review', nextCheck: 'private-note' }] }
+    }
+  })
+  const calls = view.host.calls.length
+  await view.toggle(guide)
+  assert.ok(view.find(verify)?.disabled)
+  await view.select(main, 'pass')
+  await view.select(mistake, 'fail')
+  await view.toggle({ label: 'It didn’t work' })
+  const prepare = { type: 'Button' as const, text: 'Prepare bug report' }
+  const actual = { label: 'What happened instead?' }
+  const draft = { label: 'Bug report to copy' }
+  await view.type({ label: 'What did you do?' }, 'Submitted empty form')
+  await view.type({ label: 'What did you expect?' }, 'Show a warning')
+  assert.ok(view.find(prepare)?.disabled)
+  await view.type(actual, 'Blank screen')
+  await view.press(prepare)
+  const message = String(view.find(draft)?.props.value)
+  assert.ok(message.includes('Actual: Blank screen'))
+  assert.equal(message.includes('private-note'), false)
+  await view.type(actual, ' again')
+  assert.equal(view.find(draft), null)
+  await view.press(prepare)
+  const persisted = view.persisted
+  assert.equal(
+    /Submitted empty form|Show a warning|Blank screen/.test(JSON.stringify(persisted)),
+    false
+  )
+  assert.equal(view.host.calls.length, calls)
+  await view.unmount()
+  const again = await mount(panel, { host: planHost(), persisted })
+  await again.toggle(guide)
+  await again.toggle({ label: 'Edit features' })
+  assert.ok(again.find({ text: 'I verified it' })?.disabled)
+  assert.equal(again.find(mistake)?.props.value, 'fail')
+  await again.toggle({ label: 'It didn’t work' })
+  assert.equal(again.find(actual)?.props.value, '')
+  await again.select(mistake, 'pass')
+  assert.equal(again.find(verify)?.disabled, false)
+  await again.type({ label: 'How will I test this?' }, ' revised')
+  assert.equal(again.find(main)?.props.value, 'pending')
+  assert.ok(again.find(verify)?.disabled)
+  assert.deepEqual(again.errors, [])
+  await again.unmount()
+})
+
 function planHost() {
   return mockHost({
     results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
@@ -129,6 +191,8 @@ test('private planning and adding features leave no workspace draft or checklist
   await view.toggle(guide)
   await view.press(begin)
   await view.press(tryPreview)
+  await view.select(main, 'pass')
+  await view.select(mistake, 'pass')
   await view.press(verify)
   assert.deepEqual(view.persisted.workspace, {})
   await view.press({ text: 'Discard private session' })

@@ -18,6 +18,8 @@ import {
   type PanelContext
 } from 'orca'
 import { MissionControl } from './mission-control'
+import { Adventure, resumeAdventure } from './adventure'
+import { BuilderHelp, resetHelp } from './builder-help'
 import { observe, type Snapshot } from './orca-status'
 import { Coach, teachingStyle, resumeCoach } from './coach'
 import { available } from './workspace-save'
@@ -31,6 +33,8 @@ const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
 let refresh: () => void
 function resume(clear = false) {
+  resumeAdventure(clear)
+  resetHelp()
   set(names, {})
   set(choice, '')
   set(draft, null)
@@ -293,6 +297,7 @@ export default function Panel() {
       <Stack gap="sm">
         <Heading level={1}>{title}</Heading>
         <Text>{detail}</Text>
+        <BuilderHelp view={view} />
         <Button size="sm" variant="outline" icon="refresh" onPress={refresh}>
           Try again
         </Button>
@@ -317,6 +322,7 @@ export default function Panel() {
           onPress={refresh}
         />
       </Row>
+      <BuilderHelp view={view} />
       <MissionControl
         reports={view.agents}
         names={read(names)}
@@ -339,6 +345,7 @@ export default function Panel() {
         <DailyBriefing agents={view.agents} />
       </Collapsible>
       <BuildTogether />
+      <Adventure tasks={read(items)} />
       <Coach />
       <TaskGuide />
       <OpenAgent expanded={false} />

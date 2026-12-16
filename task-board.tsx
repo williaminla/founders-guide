@@ -13,14 +13,26 @@ import {
   Text
 } from 'orca'
 import { noteLimit, TaskNotes } from './task-notes'
-import { dailyBrief, dayKey, focusTask, prerequisite, sharedAreas, type Report } from './briefing'
+import { dailyBrief, dayKey, focusTask, sharedAreas, type Report } from './briefing'
 
 import { keep, saving } from './workspace-save'
 
-import { BuildBoard, ProductMap } from './product-map'
+import { BuildBoard, ProductMap, resetMap } from './product-map'
 import { BuildWithMe, chooseBuild } from './build-with-me'
 import { FirstVersion, resetPlan, NewFeature } from './first-version'
-import { stages, validList, snapshot, validDays, type SavedTask } from './feature-records'
+import { resetReport } from './guided-test'
+import { LaunchReview, resetLaunch, refreshLaunch } from './launch-review'
+import {
+  stages,
+  validList,
+  snapshot,
+  validDays,
+  type Day,
+  recordDay,
+  canVerify,
+  revised,
+  type SavedTask
+} from './feature-records'
 export { stages }
 
 type Task = SavedTask & { id: number; slot?: number; owner?: string; area?: string }
@@ -40,28 +52,20 @@ const saved = atom<SavedTask[]>('checklist', [], { persist: 'workspace' })
 let sequence = 0
 let featureSequence = 0
 
-type Day = { day: string; done: string[]; open: number; blocked: number }
 const history = atom<Day[]>('briefings', [], { persist: 'workspace' })
 const removed = atom<SavedTask[]>('removed', [], { persist: 'workspace' })
-function previousDays() {
-  return validDays(read(history))
-}
 function record() {
+  refreshLaunch(read(items))
   if (!saving() || !validList(read(saved))) {
     return
   }
   const rows = snapshot(read(items))
-  const day = dayKey()
-  const done = rows.filter((t) => t.verifiedDay === day).map((t) => t.title)
-  const open = rows.filter((t) => t.stage !== 'done').length
-  const blocked = rows.filter((t) => t.stage === 'stuck').length
   keep(saved, rows)
-  keep(
-    history,
-    [{ day, done, open, blocked }, ...previousDays().filter((d) => d.day !== day)].slice(0, 7)
-  )
+  keep(history, recordDay(rows, dayKey(), read(history)))
 }
 export function resetBoard(clear = false) {
+  resetMap()
+  resetLaunch(clear)
   resetPlan(clear)
   chooseBuild()
   if (clear) {
@@ -72,7 +76,6 @@ export function resetBoard(clear = false) {
   const old = saving() ? read(saved) : []
   set(sharedGoal, '')
   resetTest()
-  set(preview, null)
   const trash = saving() ? read(removed) : []
   const rows = validList(old) ? snapshot(old) : []
   featureSequence = Math.max(
@@ -113,34 +116,40 @@ export function update(id: number, patch: Partial<Task>) {
   const task = read(items).find((t) => t.id === id)
   if (
     !task ||
-    (patch.stage === 'done' &&
-      task.requires &&
-      prerequisite(read(items), task)?.stage !== 'done') ||
+    (patch.stage === 'done' && !canVerify(read(items), task)) ||
     (patch.live && task.stage !== 'done')
   ) {
     return
   }
   set(preview, null)
   if (patch.stage) {
+    resetReport(id)
     if (patch.stage !== 'done') {
       patch.live = undefined
     }
     patch.verifiedDay = patch.stage === 'done' ? dayKey() : undefined
   }
-  set(
-    items,
-    read(items).map((t) => (t.id === id ? { ...t, ...patch } : t))
-  )
+  revise(id, patch)
   if (patch.stage || 'live' in patch) {
     record()
   }
 }
 
-function editDetails(id: number, patch: Partial<SavedTask>) {
+function revise(id: number, patch: Partial<Task>) {
   set(
     items,
-    read(items).map((t) => (t.id === id ? { ...t, ...patch } : t))
+    read(items).map((t) => (t.id === id ? revised(t, patch) : t))
   )
+}
+function editDetails(id: number, patch: Partial<SavedTask>) {
+  if ('nextCheck' in patch) {
+    resetReport(id)
+  }
+  revise(id, patch)
+  if ('nextCheck' in patch || 'requires' in patch) {
+    const changed = read(items).find((t) => t.id === id)
+    refreshLaunch(read(items), changed)
+  }
   if (saving() && validList(read(saved))) {
     keep(saved, snapshot(read(items)))
   }
@@ -148,7 +157,7 @@ function editDetails(id: number, patch: Partial<SavedTask>) {
 
 export function DailyBriefing({ agents }: { agents: Report[] }) {
   const tasks = read(items)
-  const days = saving() ? previousDays() : []
+  const days = saving() ? validDays(read(history)) : []
   const day = dailyBrief(tasks, agents)
   return (
     <Stack gap="sm">
@@ -202,6 +211,24 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
     a.slot ? [{ value: String(a.slot), label: `${a.name} · Chat ${a.slot}` }] : []
   )
   const full = tasks.length >= 10
+  function append(rows: SavedTask[], focus = true) {
+    const additions = rows.map((row, i) => ({
+      ...row,
+      featureId: featureSequence + i + 1,
+      id: ++sequence
+    }))
+    const updated = [...read(items), ...additions]
+    if (!rows.length || invalid || !validList(updated)) {
+      return
+    }
+    set(items, updated)
+    if (focus) {
+      chooseBuild(additions[0].id)
+    }
+    featureSequence += rows.length
+    set(preview, null)
+    record()
+  }
   return (
     <Stack gap="sm">
       <Heading level={2}>Build Board</Heading>
@@ -210,18 +237,12 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
         <FirstVersion
           titles={tasks.map((t) => t.title)}
           start={featureSequence + 1}
-          append={(rows) => {
-            const additions = rows.map((row) => ({ ...row, id: ++sequence }))
-            set(items, [...tasks, ...additions])
-            chooseBuild(additions[0].id)
-            featureSequence += rows.length
-            set(preview, null)
-            record()
-          }}
+          append={append}
         />
       )}
       {!invalid && <BuildWithMe tasks={tasks} update={update} edit={editDetails} />}
       {tasks.length > 0 && <ProductMap tasks={tasks} edit={editDetails} />}
+      {!invalid && <LaunchReview tasks={tasks} append={append} />}
       <Collapsible
         title="Edit features"
         description={
@@ -273,19 +294,7 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
             </Button>
           )}
           {!full ? (
-            <NewFeature
-              add={(value) => {
-                if (!value || read(items).length >= 10) {
-                  return
-                }
-                set(preview, null)
-                set(items, [
-                  ...read(items),
-                  { id: ++sequence, featureId: ++featureSequence, title: value, stage: 'next' }
-                ])
-                record()
-              }}
-            />
+            <NewFeature add={(title) => append([{ title, stage: 'next' }], false)} />
           ) : (
             <Text>Ten features tracked. Remove a feature to make room.</Text>
           )}
@@ -301,11 +310,7 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                   label={`My status for ${t.title}`}
                   labelHidden
                   options={stages.filter(
-                    (s) =>
-                      s.value !== 'done' ||
-                      t.stage === 'done' ||
-                      !t.requires ||
-                      prerequisite(tasks, t)?.stage === 'done'
+                    (s) => s.value !== 'done' || t.stage === 'done' || canVerify(tasks, t)
                   )}
                   value={t.stage}
                   onChange={(stage) => update(t.id, { stage })}
@@ -334,6 +339,9 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                     checked={!!t.live}
                     onChange={(live) => update(t.id, { live })}
                   />
+                )}
+                {t.checks && t.stage !== 'done' && !canVerify(tasks, t) && (
+                  <Text tone="warning">Finish testing in Build with me before verifying.</Text>
                 )}
                 <TaskNotes
                   task={t}
@@ -364,7 +372,7 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                       size="sm"
                       variant="outline"
                       icon="check"
-                      disabled={!!t.requires && prerequisite(tasks, t)?.stage !== 'done'}
+                      disabled={!canVerify(tasks, t)}
                       onPress={() => update(t.id, { stage: 'done' })}
                     >
                       I verified it

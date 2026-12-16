@@ -1,15 +1,18 @@
 import { atom, Box, Button, Collapsible, Input, read, Select, set, Stack, Text } from 'orca'
 import { focusTask, prerequisite } from './briefing'
-import type { SavedTask } from './feature-records'
+import type { SavedTask, Checks } from './feature-records'
+import { GuidedTest, resetReport } from './guided-test'
+import { Explain } from './builder-help'
 
 type Feature = SavedTask & { id: number }
 type Props = {
   tasks: Feature[]
   update: (id: number, patch: Partial<Feature>) => void
-  edit: (id: number, patch: { nextCheck: string }) => void
+  edit: (id: number, patch: { nextCheck: string } | { checks: Checks }) => void
 }
 const choice = atom(0)
 export function chooseBuild(id = 0) {
+  resetReport()
   set(choice, id)
 }
 
@@ -49,6 +52,7 @@ export function BuildWithMe({ tasks, update, edit }: Props) {
                   ? 'You also marked it live.'
                   : 'Verified doesn’t mean live. Confirm availability separately in Edit features.'}
               </Text>
+              <Explain term="live" />
               {next && (
                 <Button size="sm" onPress={() => chooseBuild(next.id)}>
                   Continue with {next.title}
@@ -65,6 +69,7 @@ export function BuildWithMe({ tasks, update, edit }: Props) {
                   ? `Verify “${prior.title}” first. This feature depends on it.`
                   : 'The prerequisite is missing. Check Product Map or undo removal in Edit features.'}
               </Text>
+              <Explain term="prerequisite" />
               {prior && (
                 <Button size="sm" onPress={() => chooseBuild(prior.id)}>
                   Work on {prior.title}
@@ -101,19 +106,12 @@ export function BuildWithMe({ tasks, update, edit }: Props) {
                     Use a preview with sample data. Try your check above, then try one mistake, like
                     leaving a required field blank.
                   </Text>
-                  <Collapsible title="It didn’t work">
-                    <Text>Tell your agent what surprised you. Leave out private information.</Text>
-                    <Text>
-                      “I tried [steps]. I expected [result] but saw [what happened]. Explain why and
-                      suggest one small fix before editing.”
-                    </Text>
-                    <Button variant="outline" size="sm" onPress={() => move('active')}>
-                      Return to Building
-                    </Button>
-                  </Collapsible>
-                  <Button size="sm" disabled={!check} onPress={() => move('done')}>
-                    I tested it and it works
-                  </Button>
+                  <Explain term="preview" />
+                  <GuidedTest
+                    task={task}
+                    save={(checks) => edit(task.id, { checks })}
+                    move={move}
+                  />
                 </>
               ) : task.stage === 'active' ? (
                 <>

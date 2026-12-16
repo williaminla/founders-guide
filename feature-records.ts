@@ -1,7 +1,17 @@
-import type { ChecklistEntry } from './briefing'
+import { prerequisite, type ChecklistEntry } from './briefing'
 import { noteLimit, type TaskReminder } from './task-notes'
 
-export function validDays(days: { day: string; done: string[]; open: number; blocked: number }[]) {
+export type Day = { day: string; done: string[]; open: number; blocked: number }
+export function recordDay(rows: SavedTask[], day: string, history: Day[]) {
+  const done = rows.filter((t) => t.verifiedDay === day).map((t) => t.title)
+  const open = rows.filter((t) => t.stage !== 'done').length
+  const blocked = rows.filter((t) => t.stage === 'stuck').length
+  return [{ day, done, open, blocked }, ...validDays(history).filter((d) => d.day !== day)].slice(
+    0,
+    7
+  )
+}
+export function validDays(days: Day[]) {
   return Array.isArray(days)
     ? days
         .filter(
@@ -19,7 +29,34 @@ export function validDays(days: { day: string; done: string[]; open: number; blo
     : []
 }
 
-export type SavedTask = ChecklistEntry & TaskReminder
+type Result = 'pass' | 'fail' | 'pending'
+export type Checks = { main: Result; mistake: Result | 'skip' }
+export type SavedTask = ChecklistEntry & TaskReminder & { checks?: Checks }
+export function passed(checks: Checks) {
+  return checks.main === 'pass' && (checks.mistake === 'pass' || checks.mistake === 'skip')
+}
+export function canVerify(tasks: SavedTask[], task: SavedTask) {
+  return (
+    (!task.requires || prerequisite(tasks, task)?.stage === 'done') &&
+    (!task.checks || (!!task.nextCheck?.trim() && passed(task.checks)))
+  )
+}
+export function revised<T extends SavedTask>(task: T, patch: Partial<T>): T {
+  const changed =
+    ('nextCheck' in patch && patch.nextCheck !== task.nextCheck) ||
+    (patch.stage && patch.stage !== task.stage)
+  const result = { ...task, ...patch }
+  if (changed && task.checks && result.stage !== 'done') {
+    result.checks = retry(task.checks)
+  }
+  return result
+}
+function retry(checks: Checks): Checks {
+  return {
+    main: checks.main === 'fail' ? 'fail' : 'pending',
+    mistake: checks.mistake === 'fail' ? 'fail' : 'pending'
+  }
+}
 export const stages = [
   { value: 'idea', label: 'Ideas' },
   { value: 'next', label: 'To build' },
@@ -30,10 +67,22 @@ export const stages = [
 ]
 export function snapshot(tasks: readonly SavedTask[]): SavedTask[] {
   return tasks.map(
-    ({ title, stage, verifiedDay, decision, nextCheck, featureId, requires, section, live }) => ({
+    ({
+      title,
+      stage,
+      verifiedDay,
+      decision,
+      nextCheck,
+      featureId,
+      requires,
+      section,
+      live,
+      checks
+    }) => ({
       title,
       stage,
       featureId,
+      ...(checks ? { checks: { main: checks.main, mistake: checks.mistake } } : {}),
       ...(requires ? { requires } : {}),
       ...(section?.trim() ? { section } : {}),
       ...(live && stage === 'done' ? { live: true } : {}),
@@ -63,6 +112,11 @@ export function validList(value: unknown): value is SavedTask[] {
         t.title.length <= 60 &&
         validId(t.featureId) &&
         validId(t.requires) &&
+        (t.checks === undefined ||
+          (t.checks &&
+            ['pending', 'pass', 'fail'].includes(t.checks.main) &&
+            ['pending', 'pass', 'fail', 'skip'].includes(t.checks.mistake) &&
+            (t.stage !== 'done' || passed(t.checks)))) &&
         (t.live === undefined || (t.live === true && t.stage === 'done')) &&
         (t.section === undefined || (typeof t.section === 'string' && t.section.length <= 32)) &&
         [t.decision, t.nextCheck].every(

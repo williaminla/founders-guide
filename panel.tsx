@@ -18,10 +18,10 @@ import {
   type PanelContext
 } from 'orca'
 import { MissionControl } from './mission-control'
+import { AskGuide, clearAsk } from './ask-guide'
 import { moveTour, practicing, PracticeButton, PracticeTour } from './practice-tour'
-import { brief } from './briefing'
 import { BuildMyTeam, resetTeam } from './build-my-team'
-import { resumeMission } from './first-mission'
+import { missionLabel, resumeMission } from './first-mission'
 import { Adventure, resumeAdventure } from './adventure'
 import { BuilderHelp, resetHelp } from './builder-help'
 import { observe, type Snapshot } from './orca-status'
@@ -38,6 +38,7 @@ const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
 let refresh: () => void
 function resume(clear = false) {
+  clearAsk()
   moveTour()
   resetTeam()
   resumeMission(clear)
@@ -299,6 +300,7 @@ export default function Panel() {
     const [title, detail] = unavailable[view.kind]
     return (
       <Stack gap="sm">
+        <AskGuide reports={[]} names={{}} />
         <Heading level={1}>{title}</Heading>
         <Text>{detail}</Text>
         <BuilderHelp view={view} />
@@ -315,7 +317,6 @@ export default function Panel() {
   if (practicing()) {
     return <PracticeTour />
   }
-  const status = brief(view.agents)
   const expanded = read(full)
   return (
     <Stack gap="md">
@@ -333,20 +334,14 @@ export default function Panel() {
       </Row>
       {!expanded && (
         <Stack gap="sm">
-          {view.agents.length > 0 && (
-            <Box background="muted" radius="md" padding="sm" gap="xs">
-              <Heading level={2}>{status.title}</Heading>
-              <Text>{status.next}</Text>
-              <Text muted size="xs">
-                {status.limit}
-              </Text>
-            </Box>
-          )}
+          <AskGuide workspace={view.workspace} reports={view.agents} names={read(names)} />
           {read(items).length > 0 && (
             <Text>Build Board · {read(items).length} saved or active tasks</Text>
           )}
           <PracticeButton />
-          <BuildMyTeam simple />
+          <Collapsible title="My mission" description={missionLabel()}>
+            <BuildMyTeam simple />
+          </Collapsible>
           <Privacy resume={resume} />
         </Stack>
       )}

@@ -8,6 +8,10 @@ Earlier preview with fictional data. The current version also includes a goal pi
 
 ## Start here
 
+Open the book in Orca’s right sidebar. **Ask Founder’s Guide** is the first screen. Type “Where is my project chat?” or “Who can help me implement a change?” and press Enter or **Ask**. Use **Who should I ask?** to choose a role. Your existing walkthrough is under **My mission**.
+
+Ask matches keywords locally, not through a model. Bot names are suggestions, not a search of your conversations. For a specific coding chat, use **Show full Guide → Name your chats** when available. Ask using the full temporary label (at least three characters). The Guide can match labels for active sessions, but cannot open a chat or send your question. Questions are not saved. Leave out private details.
+
 Select the book in Orca’s right sidebar, then **Practice the clicks**. Follow the arrow in the miniature sidebar. Try adding a Builder, putting three helpers in a group and asking for a plan. A wrong click gives you a hint. **Back to my mission** leaves practice at any time.
 
 This is a simplified rehearsal, not a live overlay. The names and replies are examples. Practice never creates bots, sends messages or saves progress. In the real Bots screen, reuse helpers you have and check the project and permissions first.
@@ -135,7 +139,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.2.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.2.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.3.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.3.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

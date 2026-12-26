@@ -1,4 +1,11 @@
 export const prompts = {
+  implementation: {
+    title: 'Build just this step',
+    request:
+      'Check what is already underway. Describe the smallest change that would meet this goal, how I can try it and how to undo it. After I approve, build only that change, test it and show me the result. Don’t publish.',
+    check:
+      'Try the preview yourself with sample data. If it works, try leaving one field empty. Record both results here.'
+  },
   waiting: {
     title: 'Understand the request before replying',
     request:

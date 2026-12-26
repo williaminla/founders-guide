@@ -1,4 +1,4 @@
-import { Box, Button, Collapsible, Heading, read, Stack, Text } from 'orca'
+import { Box, Button, Collapsible, Heading, read, Stack, Text, type OrcaNode } from 'orca'
 import { type brief, focusTask, needsInput } from './briefing'
 import { items } from './task-board'
 
@@ -76,11 +76,13 @@ function lesson(status: Summary) {
 export function BuildMentor({
   status,
   expanded,
+  action,
   example
 }: {
   status: Summary
   expanded: boolean
-  example: (goal: string) => void
+  action?: OrcaNode
+  example?: (goal: string) => void
 }) {
   const tip = lesson(status)
   const steps = (
@@ -94,7 +96,7 @@ export function BuildMentor({
       <Text weight="medium">{tip.tryIt}</Text>
       {tip.hasCheck && <Text>Your saved check is on the Build Board under Pick up later.</Text>}
       <Text>{tip.check}</Text>
-      {!tip.board && !status.agents.length && !read(items).length && (
+      {example && !tip.board && !status.agents.length && !read(items).length && (
         <Button
           size="sm"
           variant="outline"
@@ -134,6 +136,7 @@ export function BuildMentor({
         {tip.board ? 'From your board' : status.agents.length ? status.title : 'Start small'}
       </Heading>
       <Text>{tip.step}</Text>
+      {action}
       {expanded ? steps : <Collapsible title="Walk me through it">{steps}</Collapsible>}
     </Box>
   )

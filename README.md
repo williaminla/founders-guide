@@ -4,15 +4,26 @@
 
 ## Start here
 
-1. Open the book in the right sidebar. In **Ask Founder’s Guide**, describe the change you want, such as “Make it easier for someone new to sign up.” Choose **Help me with this**. Or leave the field blank and choose **Continue where I left off**, **Help me reply** or **Help me test it**, depending on your project’s status.
-2. Review the draft, edit it, and copy it into your project chat. The Guide cannot see chat messages, send your draft or make changes. It uses local rules, not an AI service. Check your chat’s permissions before sending.
-3. Choose **What should I check?** or **I’m still stuck**. When workspace saving is available, expand **Save a next step**, enter a short title, then choose **Add to Build Board**. This records a task in the workspace, not your question or draft. In temporary mode, copy anything you want to keep before leaving. **Discard draft** returns to your original goal.
+Open the book in the right sidebar, next to your project chat.
+
+- **Already have a task?** Choose **Continue building**, **Work through this decision** or **Test this step** on the suggested task. You can change the selection. Describe what success looks like, review the plan, then try the preview and record the results. This updates your board, not your code. A chat that needs a reply takes priority.
+- **Starting fresh?** In **Ask Founder’s Guide**, type a goal like “Make signup easier on a phone” and choose **Help me with this**. To keep it, expand **Save a next step**, enter a short title or choose **Use my goal as the title** for goals up to 60 characters. Check the title before choosing **Add to Build Board**. Only that title becomes a task. Saving requires a workspace with autosave.
+
+### Move a draft to chat without copy and paste
+
+1. Open the project chat you want first. For a new Codex chat in Orca 1.4.323, choose **New Tab (+) → menu next to Codex → Launch chat**. Check that you see a message box, not a terminal.
+2. In the Guide, ask for help or choose the draft button for your task. A task request uses its title, not your private notes or saved checks. Edit the message, then choose **Get ready to drag**. This protects the original while you drag.
+3. Click in **Message for your chat**, select all (Ctrl+A on Windows/Linux or ⌘A on Mac), then drag the highlighted words into the **empty** chat box. Never drop into a terminal. If you can’t drag, use your keyboard’s Copy and Paste commands instead.
+4. Check the destination, wording, paragraph spacing and chat permissions. Only press **Send** in chat if you want to proceed. On failure, check the destination before retrying. **Edit draft** unlocks the original.
+5. Return to the task to try the result. The Guide cannot see where a draft landed, read replies, approve changes or send messages. It uses local rules, not an AI service. A chat may use your plan and act with its own permissions.
+
+Tested with native Codex and Claude chat boxes on Orca Desktop 1.4.323 for Windows. Other chat surfaces may handle drops or line breaks differently.
 
 Choose **Walk me through it** for one practical lesson based on your Build Board and Orca’s reported activity. A waiting conversation takes priority. A chat saying “done” is a reason to check, not proof that something works. The Guide doesn’t assume that a particular chat worked on your task.
 
 Lost? Try **Find my project chat** or **Start a new chat**. Orca’s App Rail is for navigation and Activity Center for alerts. You can name chats temporarily under **Show full Guide → Name your chats** and ask where to find a label (three or more characters). Chat labels are your own notes, not a search of message history.
 
-**Privacy:** Leave out passwords, file locations and personal details. Review text before you copy it. Drafts are temporary; changing workspaces or losing access clears them. Use **Show full Guide → Privacy and saving** for private sessions. The Guide cannot watch your screen or highlight another window.
+**Privacy:** Leave out passwords, file locations and personal details. Review text before sharing it. Drafts are temporary; changing workspaces or losing access clears them. Use **Show full Guide → Privacy and saving** for private sessions. The Guide cannot watch your screen or highlight another window.
 
 ## Optional: work with a team
 
@@ -137,7 +148,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.4.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.4.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.5.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.5.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

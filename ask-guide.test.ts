@@ -86,6 +86,64 @@ test('Ask routes only on request, clarifies and never saves or sends', async () 
   assert.deepEqual(v.errors, [])
   await v.unmount()
 })
+test('prepare for drag is reversible, temporary and never sends or adds context', async () => {
+  const v = await open()
+  const calls = v.host.calls.length
+  const prior = JSON.stringify(v.persisted)
+  const ready = { text: 'Get ready to drag' }
+  const draft = { label: 'Message for your chat' }
+  await v.type(field, 'Add a signup form', { submit: true })
+  for (const value of ['  ', 'token=sample', 'C:\\Users\\demo', 'Check /home/sample']) {
+    await v.type(draft, value, { replace: true })
+    assert.ok(v.find(ready)?.disabled)
+    assert.equal(v.find({ text: 'Edit draft' }), null)
+  }
+  const edited = 'Show me where to click.\n\nUse sample data.'
+  await v.type(draft, edited, { replace: true })
+  assert.equal(v.find({ text: /Drag the highlighted/ }), null)
+  await v.press(ready)
+  assert.equal(v.find(draft)?.props.value, edited)
+  assert.ok(v.find({ text: /Never drop into a terminal/ }))
+  await v.toggle({ label: 'Can’t drag?' })
+  assert.ok(v.find({ text: /I can’t see where it landed/ }))
+  await v.press({ text: 'Edit draft' })
+  assert.equal(v.find(draft)?.props.value, edited)
+  await v.type(draft, ' More')
+  await v.press(ready)
+  assert.equal(v.find(draft)?.props.value, `${edited} More`)
+  await v.press({ text: 'Discard draft' })
+  assert.equal(v.find(draft), null)
+  assert.equal(JSON.stringify(v.persisted), prior)
+  assert.equal(v.host.calls.length, calls)
+  assert.deepEqual(v.errors, [])
+  await v.unmount()
+})
+
+test('a new goal can start a board task after explicit review without saving the chat draft', async () => {
+  const v = await open()
+  const before = JSON.stringify(v.persisted)
+  const calls = v.host.calls.length
+  const goal = 'Help new users sign up'
+  const draft = { label: 'Message for your chat' }
+  await v.type(field, goal, { submit: true })
+  await v.type(draft, 'private-change', { replace: true })
+  await v.toggle({ label: 'Save a next step' })
+  await v.press({ text: 'Use my goal as the title' })
+  const title = { label: 'Only this step will be saved in this workspace' }
+  assert.equal(v.find(title)?.props.value, goal)
+  await v.type(title, 'Signup', { replace: true })
+  assert.equal(JSON.stringify(v.persisted), before)
+  await v.press({ text: 'Add to Build Board' })
+  await v.press({ text: 'Discard draft and start task' })
+  assert.equal(v.find(draft), null)
+  assert.ok(v.find({ text: 'Draft a plan request' }))
+  const board = JSON.stringify(v.persisted)
+  assert.ok(board.includes('Signup'))
+  assert.equal(board.includes(goal) || board.includes('private-change'), false)
+  assert.equal(v.host.calls.length, calls)
+  await v.unmount()
+})
+
 test('only the separately confirmed next step reaches the board, never the draft', async () => {
   const v = await open()
   const before = JSON.stringify(v.persisted)
@@ -109,7 +167,8 @@ test('only the separately confirmed next step reaches the board, never the draft
   await v.toggle({ label: 'Walk me through it' })
   assert.equal(v.find({ text: /reopen my draft/ }), null)
   assert.ok(v.find({ text: /exact result/ }))
-  await v.press({ text: 'Continue where I left off' })
+  assert.equal(v.find({ text: 'Continue where I left off' }), null)
+  await v.type(field, 'Continue where I left off', { submit: true })
   await v.toggle({ label: 'Save a next step' })
   await v.type(step, 'test signup on a phone')
   assert.ok(v.find(save)?.disabled)
@@ -215,11 +274,13 @@ test('a review is a lesson, not verification or a handoff of private notes', asy
   const before = JSON.stringify(v.persisted)
   const calls = v.host.calls.length
   assert.ok(v.find({ text: /Ready to test: “Join”/ }))
-  await v.press({ text: 'Help me test it' })
+  assert.equal(v.find({ text: 'Help me test it' }), null)
+  await v.type(field, 'Review the result', { submit: true })
   const draft = { label: 'Message for your chat' }
   assert.match(String(v.find(draft)?.props.value), /preview/)
   assert.equal(/Join|private-note/.test(String(v.find(draft)?.props.value)), false)
   await v.press({ text: 'Discard draft' })
+  await v.press({ text: 'Clear' })
   await v.toggle({ label: 'Walk me through it' })
   await v.toggle({ label: 'Something went wrong' })
   assert.ok(v.find({ text: /Instead I saw/ }))

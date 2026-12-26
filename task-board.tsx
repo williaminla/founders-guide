@@ -138,7 +138,7 @@ function revise(id: number, patch: Partial<Task>) {
     read(items).map((t) => (t.id === id ? revised(t, patch) : t))
   )
 }
-function editDetails(id: number, patch: Partial<SavedTask>) {
+export function editDetails(id: number, patch: Partial<SavedTask>) {
   if ('nextCheck' in patch) {
     resetReport(id)
   }
@@ -217,6 +217,7 @@ export function append(rows: SavedTask[], focus = true) {
   record()
   return true
 }
+
 export function TaskBoard({ agents }: { agents: Report[] }) {
   const tasks = read(items)
   const trash = saving() ? read(removed) : []

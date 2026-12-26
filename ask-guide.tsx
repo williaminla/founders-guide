@@ -13,8 +13,10 @@ import {
   Textarea
 } from 'orca'
 import { brief, focusTask, needsInput, type Report } from './briefing'
+import { ChatStart, DraftTransfer } from './draft-transfer'
 import { BuildMentor } from './build-mentor'
-import { append, items } from './task-board'
+import { append, editDetails, items, update } from './task-board'
+import { BuildWithMe, chooseBuild } from './build-with-me'
 import { failed, saving } from './workspace-save'
 import { match, prompts, type Goal, type Answer } from './mentor-prompts'
 
@@ -23,15 +25,18 @@ const answer = atom<Answer | null>(null)
 const message = atom('')
 const step = atom('')
 const added = atom<boolean | null>(null)
+const building = atom(false)
+const ready = atom(false)
 const sensitive =
   /\b(?:sk-|ghp_|github_pat_|bearer\s|[a-z]:[\\/]|(?:password|token|api[_ -]?key)\s*[:=])|(?:^|\s)(?:~?\/|\\\\)\S+/i
 const outcome = atom<'reply' | 'unclear' | null>(null)
 
 export function asking() {
-  return !!read(goal).trim() || !!read(answer)
+  return read(building) || !!read(goal).trim() || !!read(answer)
 }
 
 function resetAnswer() {
+  set(ready, false)
   set(answer, null)
   set(message, '')
   set(step, '')
@@ -39,6 +44,7 @@ function resetAnswer() {
   set(outcome, null)
 }
 export function clearAsk() {
+  set(building, false)
   set(goal, '')
   resetAnswer()
 }
@@ -59,42 +65,40 @@ function choose(id: Answer, text = read(goal).trim()) {
   set(answer, id)
 }
 
-function ChatStart() {
-  return (
-    <Stack gap="xs">
-      <Text>
-        Open your project. Under Settings → Chat UI, choose Chat instead of CLI for Codex or another
-        supported assistant.
-      </Text>
-      <Text>
-        Back in the project, open New Tab (+) and choose that assistant. Look for a message box. CLI
-        means a text terminal. Changing the setting only affects new chats.
-      </Text>
-    </Stack>
-  )
-}
-
 function KeepStep() {
   const title = read(step).trim()
+  const suggested = read(goal).trim()
   const duplicate = read(items).some((t) => t.title.toLowerCase() === title.toLowerCase())
   const blocked = read(items).length >= 10 || duplicate || sensitive.test(title)
   if (!saving()) {
     return (
       <Text muted>
-        This draft is temporary. Copy it before leaving. To save steps, open a project with
-        workspace saving on.
+        This draft is temporary. To save steps, open a project with workspace saving on.
       </Text>
     )
   }
   if (read(added)) {
+    const savedTask = read(items).find((t) => t.title === title)
     return read(failed) ? (
       <Text tone="warning">I couldn’t confirm the save. Keep a copy before leaving.</Text>
     ) : (
-      <Text tone="success">Added to Build Board → To build. Find it under Show full Guide.</Text>
+      <Stack gap="xs">
+        <Text tone="success">Added to Build Board → To build.</Text>
+        {savedTask && (
+          <Button variant="outline" size="sm" onPress={() => startTask(savedTask.id)}>
+            Discard draft and start task
+          </Button>
+        )}
+      </Stack>
     )
   }
   return (
     <Collapsible title="Save a next step">
+      {!title && !!suggested && suggested.length <= 60 && !sensitive.test(suggested) && (
+        <Button size="sm" variant="outline" onPress={() => set(step, suggested)}>
+          Use my goal as the title
+        </Button>
+      )}
       <Input
         label="Only this step will be saved in this workspace"
         placeholder="Test signup on a phone"
@@ -132,34 +136,25 @@ function KeepStep() {
   )
 }
 
+function startTask(id: number) {
+  clearAsk()
+  chooseBuild(id)
+  set(building, true)
+}
+
 function ChatDraft({ kind }: { kind: Goal }) {
   const result = read(outcome)
   return (
     <Stack gap="sm">
       <Heading level={2}>{prompts[kind].title}</Heading>
-      <Text>
-        Already in your project chat? Stay there. Edit this draft, then copy it into that chat.
-        Nothing has been sent.
-      </Text>
-      <Textarea
-        label="Message for your chat"
-        rows={Math.min(12, Math.max(9, Math.ceil(read(message).length / 34) + 1))}
-        value={read(message)}
-        maxLength={1200}
-        onChange={(v) => set(message, v.slice(0, 1200))}
+      <DraftTransfer
+        text={read(message)}
+        unsafe={sensitive.test(read(message))}
+        locked={read(ready)}
+        lock={(v) => set(ready, v)}
+        edit={(v) => set(message, v.slice(0, 1200))}
       />
-      {sensitive.test(read(message)) && (
-        <Text tone="warning">Remove private details before copying.</Text>
-      )}
-      <Collapsible title="How do I copy this?">
-        <Text>
-          Click inside the message and select all its text. Copy it, then paste into the message box
-          at the bottom of your project chat. Check the project and wording before sending.
-        </Text>
-      </Collapsible>
-      <Collapsible title="I don’t have a chat yet">
-        <ChatStart />
-      </Collapsible>
+      {!read(building) && <KeepStep />}
       <Text weight="medium">After you get a reply</Text>
       <Row wrap>
         <Button size="sm" variant="outline" onPress={() => set(outcome, 'reply')}>
@@ -178,9 +173,8 @@ function ChatDraft({ kind }: { kind: Goal }) {
           </Text>
         </Box>
       )}
-      <KeepStep />
       <Button size="sm" variant="ghost" onPress={resetAnswer}>
-        Discard draft
+        {read(building) ? 'Discard draft and return to task' : 'Discard draft'}
       </Button>
     </Stack>
   )
@@ -211,6 +205,7 @@ export function AskGuide({
   const value = read(goal)
   const result = read(answer)
   const drafting = result && Object.hasOwn(prompts, result)
+  const showTask = !!task && !value.trim() && !result && !waiting && first?.status !== 'unknown'
   const words = (s: string) =>
     ` ${s
       .toLowerCase()
@@ -239,6 +234,34 @@ export function AskGuide({
       {label}
     </Button>
   )
+  if (read(building) && !drafting) {
+    return (
+      <Stack gap="sm">
+        <Heading level={1}>Build with me</Heading>
+        <Text muted size="xs">
+          {saving()
+            ? 'Your board saves here as you go.'
+            : 'Temporary board. Leaving clears your changes.'}{' '}
+          Nothing goes to chat automatically.
+        </Text>
+        {read(failed) && (
+          <Text tone="warning">I couldn’t confirm the save. Keep a copy before leaving.</Text>
+        )}
+        {result === 'private' && (
+          <Text tone="warning">Remove private details from the title in Edit features first.</Text>
+        )}
+        <BuildWithMe
+          tasks={read(items)}
+          update={update}
+          edit={editDetails}
+          draft={(kind, title) => choose(kind, title)}
+        />
+        <Button variant="ghost" size="sm" onPress={clearAsk}>
+          Back to Ask
+        </Button>
+      </Stack>
+    )
+  }
   return (
     <Stack gap="sm">
       <Heading level={1}>Ask Founder’s Guide</Heading>
@@ -246,7 +269,23 @@ export function AskGuide({
         <ChatDraft kind={result as Goal} />
       ) : (
         <>
+          {showTask && (
+            <BuildMentor
+              status={status}
+              expanded={false}
+              action={
+                <Button icon="next" onPress={() => startTask(task.id)}>
+                  {task.stage === 'review'
+                    ? 'Test this step'
+                    : task.stage === 'stuck'
+                      ? 'Work through this decision'
+                      : 'Continue building'}
+                </Button>
+              }
+            />
+          )}
           <Textarea
+            key="ask-goal"
             label="What would you like to build next?"
             placeholder="Make it easier for people to sign up"
             value={value}
@@ -259,29 +298,31 @@ export function AskGuide({
             onSubmit={ask}
           />
           <Text muted size="xs">
-            I draft a message for your chat. I can’t send it or change your project. Leave out
-            private details.
+            Draft here, then drag to your project chat. Only you can send it. Leave out private
+            details.
           </Text>
-          <Row wrap align="center">
-            <Button
-              variant="solid"
-              icon="next"
-              onPress={() => (value.trim() ? ask(value) : choose(continuing))}
-            >
-              {value.trim()
-                ? 'Help me with this'
-                : waiting
-                  ? 'Help me reply'
-                  : continuing === 'review'
-                    ? 'Help me test it'
-                    : 'Continue where I left off'}
-            </Button>
-            {!!(value || result) && (
-              <Button variant="ghost" size="sm" onPress={clearAsk}>
-                Clear
+          {!showTask && (
+            <Row wrap align="center">
+              <Button
+                variant="solid"
+                icon="next"
+                onPress={() => (value.trim() ? ask(value) : choose(continuing))}
+              >
+                {value.trim()
+                  ? 'Help me with this'
+                  : waiting
+                    ? 'Help me reply'
+                    : continuing === 'review'
+                      ? 'Help me test it'
+                      : 'Continue where I left off'}
               </Button>
-            )}
-          </Row>
+              {!!(value || result) && (
+                <Button variant="ghost" size="sm" onPress={clearAsk}>
+                  Clear
+                </Button>
+              )}
+            </Row>
+          )}
           {result === 'private' && (
             <Text tone="warning">
               Remove private details and file locations from your goal before making a draft.
@@ -339,7 +380,7 @@ export function AskGuide({
               left.
             </Text>
           )}
-          {workspace && ((!result && !value.trim()) || result === 'next') && (
+          {workspace && !showTask && ((!result && !value.trim()) || result === 'next') && (
             <BuildMentor
               status={status}
               expanded={result === 'next'}

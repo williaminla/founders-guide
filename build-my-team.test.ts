@@ -3,8 +3,11 @@ import { mountFull as mount } from './full-guide-fixture'
 import * as panel from './panel'
 
 const team = { label: 'Build My Team' }
+const optional = { label: 'Optional: work with a team' }
 test('practice teaches wrong turns and leaves the mission and host untouched', async () => {
   const view = await simple(panel, { host: host() })
+  assert.equal(view.find({ label: 'My mission' }), null)
+  await view.toggle(optional)
   await view.toggle({ label: 'My mission' })
   await view.type({ label: 'What should be easier?' }, 'My own goal')
   const before = JSON.stringify(view.persisted)
@@ -38,6 +41,9 @@ test('practice teaches wrong turns and leaves the mission and host untouched', a
   await press('Practice again')
   assert.ok(view.find({ text: '→ +' }))
   await press('Back to my mission')
+  if (!view.find({ label: 'My mission' })) {
+    await view.toggle(optional)
+  }
   if (!view.find({ label: 'What should be easier?' })) {
     await view.toggle({ label: 'My mission' })
   }
@@ -52,6 +58,7 @@ const next = { type: 'Button' as const, text: 'Continue' }
 const improvement = { label: 'What should be easier?' }
 test('simple view keeps waiting chats and the current step across view switches', async () => {
   const view = await simple(panel, { host: host(true) })
+  await view.toggle(optional)
   await view.toggle({ label: 'My mission' })
   const calls = view.host.calls.length
   assert.ok(view.find({ text: 'Codex needs you' }))
@@ -61,6 +68,9 @@ test('simple view keeps waiting chats and the current step across view switches'
   await view.press({ text: 'I checked all three in one group' })
   await view.press({ text: 'Show full Guide' })
   await view.press({ text: 'Back to simple view' })
+  if (!view.find({ label: 'My mission' })) {
+    await view.toggle(optional)
+  }
   if (!view.find({ label: 'My decision' })) {
     await view.toggle({ label: 'My mission' })
   }

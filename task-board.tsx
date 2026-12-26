@@ -16,7 +16,6 @@ import { noteLimit, TaskNotes } from './task-notes'
 import { dailyBrief, dayKey, focusTask, sharedAreas, type Report } from './briefing'
 
 import { keep, saving } from './workspace-save'
-
 import { BuildBoard, ProductMap, resetMap } from './product-map'
 import { BuildWithMe, chooseBuild } from './build-with-me'
 import { FirstVersion, resetPlan, NewFeature } from './first-version'
@@ -48,10 +47,8 @@ export const preview = atom<string | null>(null)
 export const items = atom<Task[]>([])
 
 const saved = atom<SavedTask[]>('checklist', [], { persist: 'workspace' })
-
 let sequence = 0
 let featureSequence = 0
-
 const history = atom<Day[]>('briefings', [], { persist: 'workspace' })
 const removed = atom<SavedTask[]>('removed', [], { persist: 'workspace' })
 function record() {
@@ -201,6 +198,25 @@ export function DailyBriefing({ agents }: { agents: Report[] }) {
   )
 }
 
+export function append(rows: SavedTask[], focus = true) {
+  const additions = rows.map((row, i) => ({
+    ...row,
+    featureId: featureSequence + i + 1,
+    id: ++sequence
+  }))
+  const updated = [...read(items), ...additions]
+  if (!rows.length || (saving() && !validList(read(saved))) || !validList(updated)) {
+    return false
+  }
+  set(items, updated)
+  if (focus) {
+    chooseBuild(additions[0].id)
+  }
+  featureSequence += rows.length
+  set(preview, null)
+  record()
+  return true
+}
 export function TaskBoard({ agents }: { agents: Report[] }) {
   const tasks = read(items)
   const trash = saving() ? read(removed) : []
@@ -211,24 +227,6 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
     a.slot ? [{ value: String(a.slot), label: `${a.name} · Chat ${a.slot}` }] : []
   )
   const full = tasks.length >= 10
-  function append(rows: SavedTask[], focus = true) {
-    const additions = rows.map((row, i) => ({
-      ...row,
-      featureId: featureSequence + i + 1,
-      id: ++sequence
-    }))
-    const updated = [...read(items), ...additions]
-    if (!rows.length || invalid || !validList(updated)) {
-      return
-    }
-    set(items, updated)
-    if (focus) {
-      chooseBuild(additions[0].id)
-    }
-    featureSequence += rows.length
-    set(preview, null)
-    record()
-  }
   return (
     <Stack gap="sm">
       <Heading level={2}>Build Board</Heading>

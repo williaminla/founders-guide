@@ -18,7 +18,7 @@ import {
   type PanelContext
 } from 'orca'
 import { MissionControl } from './mission-control'
-import { AskGuide, clearAsk } from './ask-guide'
+import { AskGuide, asking, clearAsk } from './ask-guide'
 import { moveTour, practicing, PracticeButton, PracticeTour } from './practice-tour'
 import { BuildMyTeam, resetTeam } from './build-my-team'
 import { missionLabel, resumeMission } from './first-mission'
@@ -224,8 +224,8 @@ function FirstChat() {
       <Collapsible title="Try your first Codex chat">
         <Stack gap="sm">
           <Text>
-            1. In this workspace, open a new terminal and use its agent menu to choose Codex. If
-            it’s missing, check Settings → Agents. You only need one assistant.
+            1. Under Settings → Chat UI, select Chat for Codex. In your project, choose New Tab (+)
+            and pick Codex. Look for a message box.
           </Text>
           <Text>
             2. Review the agent’s permissions. To try a text-only task, send this yourself in Codex:
@@ -259,8 +259,8 @@ function OpenAgent({ expanded }: { expanded: boolean }) {
       <Stack gap="sm">
         <Text weight="semibold">1. Choose your project</Text>
         <Text>
-          Select a workspace in Orca’s sidebar. For a new workspace, use the launcher. In an
-          existing one, open a new terminal and use its agent menu.
+          Select a workspace in Orca’s sidebar. For a new conversation, set Chat instead of CLI in
+          Settings → Chat UI, then open New Tab (+) and use its agent menu.
         </Text>
         <Text weight="semibold">2. Pick one assistant</Text>
         <Text>
@@ -309,7 +309,7 @@ export default function Panel() {
         </Button>
         {view.kind === 'unselected' && <TaskGuide />}
         {view.kind === 'unselected' && <Coach />}
-        {view.kind === 'unselected' && <OpenAgent expanded />}
+        {view.kind === 'unselected' && <OpenAgent expanded={false} />}
       </Stack>
     )
   }
@@ -335,14 +335,14 @@ export default function Panel() {
       {!expanded && (
         <Stack gap="sm">
           <AskGuide workspace={view.workspace} reports={view.agents} names={read(names)} />
-          {read(items).length > 0 && (
-            <Text>Build Board · {read(items).length} saved or active tasks</Text>
+          {!asking() && (
+            <Collapsible title="Optional: work with a team">
+              <PracticeButton />
+              <Collapsible title="My mission" description={missionLabel()}>
+                <BuildMyTeam simple />
+              </Collapsible>
+            </Collapsible>
           )}
-          <PracticeButton />
-          <Collapsible title="My mission" description={missionLabel()}>
-            <BuildMyTeam simple />
-          </Collapsible>
-          <Privacy resume={resume} />
         </Stack>
       )}
       <Button variant="outline" size="sm" onPress={() => set(full, !expanded)}>

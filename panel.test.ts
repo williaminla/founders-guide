@@ -587,6 +587,7 @@ test('first chat practice stays local and checking for agents keeps a draft in t
 
 test('shows first steps before any agent reports and opens help without calling Orca', async () => {
   const empty = await show({ agents: [] }, null)
+  await empty.toggle({ label: 'How do I open an agent?' })
   assert.ok(empty.find({ type: 'Text', text: /use its agent menu/ }))
   await empty.unmount()
   const view = await show({ agents: [row('grok', 'waiting'), row('antigravity', 'working')] })

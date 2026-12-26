@@ -1,24 +1,22 @@
 # Founder’s Guide for Orca
 
-**What are we building, what’s ready to try, and what’s live?** Plan features on the Build Board, connect them in the Product Map, and see which agent needs you in [Orca Desktop](https://orca.dev/). You control feature progress. The Guide never starts agents or publishes your work.
-
-<img src="images/decision.png" width="340" alt="Claude Code needs a decision while Codex is working and Gemini is ready for review"> <img src="images/review.png" width="310" alt="The Guide suggests testing Codex’s work from a customer’s point of view">
-
-Earlier preview with fictional data. The current version also includes a goal picker and a walkthrough for opening agents.
+**Turn an idea into a next step in [Orca Desktop](https://orca.dev/).** You can use the chat you already have. No team setup or second subscription required.
 
 ## Start here
 
-Open the book in Orca’s right sidebar. **Ask Founder’s Guide** is the first screen. Type “Where is my project chat?” or “Who can help me implement a change?” and press Enter or **Ask**. Use **Who should I ask?** to choose a role. Your existing walkthrough is under **My mission**.
+1. Open the book in the right sidebar. In **Ask Founder’s Guide**, describe the change you want, such as “Make it easier for someone new to sign up.” Choose **Help me with this**. Or leave the field blank and choose **Continue where I left off**, **Help me reply** or **Help me test it**, depending on your project’s status.
+2. Review the draft, edit it, and copy it into your project chat. The Guide cannot see chat messages, send your draft or make changes. It uses local rules, not an AI service. Check your chat’s permissions before sending.
+3. Choose **What should I check?** or **I’m still stuck**. When workspace saving is available, expand **Save a next step**, enter a short title, then choose **Add to Build Board**. This records a task in the workspace, not your question or draft. In temporary mode, copy anything you want to keep before leaving. **Discard draft** returns to your original goal.
 
-Ask matches keywords locally, not through a model. Bot names are suggestions, not a search of your conversations. For a specific coding chat, use **Show full Guide → Name your chats** when available. Ask using the full temporary label (at least three characters). The Guide can match labels for active sessions, but cannot open a chat or send your question. Questions are not saved. Leave out private details.
+Choose **Walk me through it** for one practical lesson based on your Build Board and Orca’s reported activity. A waiting conversation takes priority. A chat saying “done” is a reason to check, not proof that something works. The Guide doesn’t assume that a particular chat worked on your task.
 
-Select the book in Orca’s right sidebar, then **Practice the clicks**. Follow the arrow in the miniature sidebar. Try adding a Builder, putting three helpers in a group and asking for a plan. A wrong click gives you a hint. **Back to my mission** leaves practice at any time.
+Lost? Try **Find my project chat** or **Start a new chat**. Orca’s App Rail is for navigation and Activity Center for alerts. You can name chats temporarily under **Show full Guide → Name your chats** and ask where to find a label (three or more characters). Chat labels are your own notes, not a search of message history.
 
-This is a simplified rehearsal, not a live overlay. The names and replies are examples. Practice never creates bots, sends messages or saves progress. In the real Bots screen, reuse helpers you have and check the project and permissions first.
+**Privacy:** Leave out passwords, file locations and personal details. Review text before you copy it. Drafts are temporary; changing workspaces or losing access clears them. Use **Show full Guide → Privacy and saving** for private sessions. The Guide cannot watch your screen or highlight another window.
 
-Open the book in Orca’s sidebar. Simple view shows one step at a time. Pick an example or type a small goal. Directions like **Bots → + → New group** tell you where to click; the Guide can’t watch your pointer or highlight other windows.
+## Optional: work with a team
 
-Choose **Show full Guide** for Mission Control, the Build Board and more lessons. **Back to simple view** returns to your step.
+Under **Optional: work with a team**, choose **Practice the clicks** to rehearse in a pretend sidebar or **My mission** to follow the team checklist. Practice doesn’t create bots or send messages. For the other tools, including Mission Control and the Build Board, choose **Show full Guide**.
 
 ## Build My Team
 
@@ -139,7 +137,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.3.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.3.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.4.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.4.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
@@ -147,7 +145,7 @@ Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-
 
 Before launching, check **Settings → Agents → Agent Permissions**. Choose **Manual** for approval prompts. The Guide is read-only; the agents you launch have their own permissions.
 
-Choose an agent in the new workspace launcher or open a new terminal in an existing workspace and use its agent menu. Pick **Codex**, **Claude Code**, **Gemini**, **Antigravity**, **Grok** or another listed agent. Follow any setup or sign-in prompts. Gemini and Antigravity are separate choices. For a single Grok conversation, no bot is needed.
+For a message box instead of a terminal, set **Settings → Chat UI → Chat** for your assistant, then use **New Tab (+)** in your project. This changes future launches, not existing chats. See [Orca’s native chat guide](https://orca.dev/docs/agents/native-chat). Pick **Codex**, **Claude Code**, **Gemini**, **Antigravity**, **Grok** or another listed agent. Follow any setup or sign-in prompts. Gemini and Antigravity are separate choices. For a single Grok conversation, no bot is needed.
 
 For a reusable bot, select **Bots → + → New bot → Start from scratch**. Name it, choose **Change** to review the agent and model, and select Grok if available. Review before creating it.
 
@@ -195,7 +193,7 @@ The checks use fictional data and Orca’s test host. To refresh the optional lo
 
 ## Roadmap
 
-- **Now:** See agent status, plan the next feature, test the result and act on feedback.
+- **Now:** Prepare your next message, save a task, and test the result in the mentor walkthrough.
 - **Next:** test the first-run instructions with nontechnical builders and improve guidance when status is missing.
 - **Exploring:** direct Codex and Claude Code support using the same decision rules, only where status is available without reading conversations. Neither standalone integration ships today.
 

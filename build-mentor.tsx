@@ -4,6 +4,64 @@ import { items } from './task-board'
 
 type Summary = ReturnType<typeof brief>
 
+export function MergeCheck({
+  connected,
+  draft,
+  open
+}: {
+  connected: boolean
+  draft: () => void
+  open: (id: number) => void
+}) {
+  const tasks = connected ? read(items).filter((t) => t.stage !== 'idea') : []
+  const failed = tasks.find((t) => t.checks?.main === 'fail' || t.checks?.mistake === 'fail')
+  const pending = tasks.find((t) => t.stage === 'review')
+  const tested = tasks.filter(
+    (t) =>
+      t.stage === 'done' &&
+      t.nextCheck?.trim() &&
+      t.checks?.main === 'pass' &&
+      t.checks.mistake === 'pass'
+  ).length
+  const step = failed ?? pending
+  return (
+    <Box background="muted" radius="md" padding="sm" gap="sm">
+      <Heading level={2}>
+        {failed ? 'A check failed on your board' : 'Merge readiness is unknown'}
+      </Heading>
+      <Text>
+        {!connected
+          ? 'I can’t check your board here.'
+          : failed
+            ? `If “${failed.title}” is part of this change, fix it and test again first.`
+            : pending
+              ? `“${pending.title}” is still in review. If included, confirm the result first.`
+              : tasks.length
+                ? `You recorded both tests passing for ${tested} of ${tasks.length} board tasks, excluding ideas.`
+                : 'No tests to show on this board.'}
+      </Text>
+      {step && (
+        <Button size="sm" variant="outline" onPress={() => open(step.id)}>
+          Open this task
+        </Button>
+      )}
+      <Text>
+        I can’t see which tasks are in the change. Check that the latest version passed its required
+        tests, has the approvals it needs and has no conflicts.
+      </Text>
+      <Button size="sm" onPress={draft}>
+        Draft a review request
+      </Button>
+      <Collapsible title="What does merge mean?">
+        <Text>
+          A merge combines changes into another version of your project, often called main. Some
+          projects publish as soon as you merge. Check yours first.
+        </Text>
+      </Collapsible>
+    </Box>
+  )
+}
+
 function lesson(status: Summary) {
   const agent = status.agents[0]
   const tasks = read(items)

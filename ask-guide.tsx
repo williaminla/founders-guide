@@ -13,12 +13,12 @@ import {
   Textarea
 } from 'orca'
 import { brief, focusTask, needsInput, type Report } from './briefing'
-import { ChatStart, DraftTransfer } from './draft-transfer'
-import { BuildMentor } from './build-mentor'
+import { ChatStart, DraftTransfer, ChatFind } from './draft-transfer'
+import { BuildMentor, MergeCheck } from './build-mentor'
 import { append, editDetails, items, update } from './task-board'
 import { BuildWithMe, chooseBuild } from './build-with-me'
 import { failed, saving } from './workspace-save'
-import { match, prompts, type Goal, type Answer } from './mentor-prompts'
+import { chatLabels, match, prompts, type Goal, type Answer } from './mentor-prompts'
 
 const goal = atom('')
 const answer = atom<Answer | null>(null)
@@ -154,7 +154,7 @@ function ChatDraft({ kind }: { kind: Goal }) {
         lock={(v) => set(ready, v)}
         edit={(v) => set(message, v.slice(0, 1200))}
       />
-      {!read(building) && <KeepStep />}
+      {!read(building) && kind !== 'mergeReview' && <KeepStep />}
       <Text weight="medium">After you get a reply</Text>
       <Row wrap>
         <Button size="sm" variant="outline" onPress={() => set(outcome, 'reply')}>
@@ -173,7 +173,11 @@ function ChatDraft({ kind }: { kind: Goal }) {
           </Text>
         </Box>
       )}
-      <Button size="sm" variant="ghost" onPress={resetAnswer}>
+      <Button
+        size="sm"
+        variant="ghost"
+        onPress={() => (kind === 'mergeReview' ? choose('merge') : resetAnswer())}
+      >
         {read(building) ? 'Discard draft and return to task' : 'Discard draft'}
       </Button>
     </Stack>
@@ -206,19 +210,7 @@ export function AskGuide({
   const result = read(answer)
   const drafting = result && Object.hasOwn(prompts, result)
   const showTask = !!task && !value.trim() && !result && !waiting && first?.status !== 'unknown'
-  const words = (s: string) =>
-    ` ${s
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim()} `
-  const labeled = (question: string) =>
-    reports.flatMap(({ slot, name }) => {
-      const label = slot && names[slot]?.trim()
-      return label && words(label).trim().length >= 3 && words(question).includes(words(label))
-        ? [{ slot, name, label }]
-        : []
-    })
-  const matches = result === 'find' ? labeled(value) : []
+  const labels = (text: string) => chatLabels(text, reports, names)
   const ask = (raw: string) => {
     const text = raw.trim().slice(0, 480)
     if (!text) {
@@ -226,14 +218,9 @@ export function AskGuide({
     }
     set(goal, text)
     const intent = match(text)
-    const lookup = /^(where|find|which|locate)\b/i.test(text) && labeled(text).length
+    const lookup = /^(where|find|which|locate)\b/i.test(text) && labels(text).length
     choose(lookup ? 'find' : intent === 'resume' ? continuing : intent, text)
   }
-  const pick = (id: Answer, label: string) => (
-    <Button size="sm" variant="outline" onPress={() => choose(id)}>
-      {label}
-    </Button>
-  )
   if (read(building) && !drafting) {
     return (
       <Stack gap="sm">
@@ -298,30 +285,44 @@ export function AskGuide({
             onSubmit={ask}
           />
           <Text muted size="xs">
-            Draft here, then drag to your project chat. Only you can send it. Leave out private
-            details.
+            {result === 'merge'
+              ? 'Based on your board only. I can’t see code or approvals.'
+              : 'Draft here, then drag to your project chat. Only you can send it. Leave out private details.'}
           </Text>
-          {!showTask && (
-            <Row wrap align="center">
-              <Button
-                variant="solid"
-                icon="next"
-                onPress={() => (value.trim() ? ask(value) : choose(continuing))}
-              >
-                {value.trim()
-                  ? 'Help me with this'
-                  : waiting
-                    ? 'Help me reply'
-                    : continuing === 'review'
-                      ? 'Help me test it'
-                      : 'Continue where I left off'}
+          {result === 'merge' ? (
+            <>
+              <MergeCheck
+                connected={!!workspace}
+                draft={() => choose('mergeReview', '')}
+                open={startTask}
+              />
+              <Button variant="ghost" size="sm" onPress={clearAsk}>
+                Clear
               </Button>
-              {!!(value || result) && (
-                <Button variant="ghost" size="sm" onPress={clearAsk}>
-                  Clear
+            </>
+          ) : (
+            !showTask && (
+              <Row wrap align="center">
+                <Button
+                  variant="solid"
+                  icon="next"
+                  onPress={() => (value.trim() ? ask(value) : choose(continuing))}
+                >
+                  {value.trim()
+                    ? 'Help me with this'
+                    : waiting
+                      ? 'Help me reply'
+                      : continuing === 'review'
+                        ? 'Help me test it'
+                        : 'Continue where I left off'}
                 </Button>
-              )}
-            </Row>
+                {!!(value || result) && (
+                  <Button variant="ghost" size="sm" onPress={clearAsk}>
+                    Clear
+                  </Button>
+                )}
+              </Row>
+            )
           )}
           {result === 'private' && (
             <Text tone="warning">
@@ -329,36 +330,7 @@ export function AskGuide({
             </Text>
           )}
           {result === 'find' && (
-            <Stack gap="sm">
-              <Heading level={2}>Return to your project chat</Heading>
-              {matches.length ? (
-                <>
-                  <Text>Matches your chat labels</Text>
-                  {matches.slice(0, 5).map((a) => (
-                    <Text key={a.slot}>
-                      {a.name} · Chat {a.slot} · {a.label}
-                    </Text>
-                  ))}
-                  <Text>
-                    Compare your labels with the open tabs. These numbers aren’t Orca tab numbers.
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Text>
-                    If you see the earlier messages, you’re already there. Otherwise, open your
-                    project and check its chat tabs or Agent Session History.
-                  </Text>
-                  <Text muted>
-                    I can’t search or open chats. For the example team, look under Bots → Founder’s
-                    Guide Team. Your group may have another name.
-                  </Text>
-                </>
-              )}
-              <Button size="sm" variant="outline" onPress={() => choose(continuing, '')}>
-                Help me pick up the work
-              </Button>
-            </Stack>
+            <ChatFind matches={labels(value)} resume={() => choose(continuing, '')} />
           )}
           {result === 'terms' && (
             <Text>
@@ -392,8 +364,12 @@ export function AskGuide({
           )}
           {!result && !value.trim() && (
             <Row wrap>
-              {pick('find', 'Find my project chat')}
-              {pick('newChat', 'Start a new chat')}
+              <Button size="sm" variant="outline" onPress={() => choose('find')}>
+                Find my project chat
+              </Button>
+              <Button size="sm" variant="outline" onPress={() => choose('newChat')}>
+                Start a new chat
+              </Button>
             </Row>
           )}
         </>

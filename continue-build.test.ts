@@ -13,6 +13,8 @@ const feature = { label: 'Feature to work on' }
 const check = { label: 'How will I test this?' }
 const draft = { label: 'Message for your chat' }
 const back = { text: 'Discard draft and return to task' }
+const question = { label: 'What would you like to build next?' }
+const review = { text: 'Draft a review request' }
 
 function open(checklist: SavedTask[], waiting = false) {
   const agent = {
@@ -139,4 +141,103 @@ test('switching workspaces clears the selected task and temporary draft', async 
   assert.equal(JSON.stringify(view.persisted), before)
   assert.deepEqual(view.errors, [])
   await view.unmount()
+})
+
+test('merge review flags a failed board check without claiming it belongs to this change', async () => {
+  const view = await open([
+    { title: 'Another task', stage: 'review' },
+    {
+      ...task,
+      stage: 'review',
+      nextCheck: 'private-check',
+      checks: { main: 'pass', mistake: 'fail' }
+    }
+  ])
+  const calls = view.host.calls.length
+  const before = JSON.stringify(view.persisted)
+  await view.type(question, 'Is what we have ready to merge? private-question', { submit: true })
+  assert.ok(view.find({ text: /If “Save a card” is part of this change/ }))
+  assert.equal(view.find(draft), null)
+  await view.toggle({ label: 'What does merge mean?' })
+  assert.ok(view.find({ text: /A merge combines changes/ }))
+  await view.press(review)
+  const text = String(view.find(draft)?.props.value)
+  assert.match(text, /Do not merge/)
+  assert.equal(/private-|Save a card|Another task/.test(text), false)
+  assert.equal(view.find({ label: 'Save a next step' }), null)
+  await view.press({ text: 'Get ready to drag' })
+  await view.press({ text: 'Discard draft' })
+  await view.press({ text: 'Open this task' })
+  assert.equal(view.find(check)?.props.value, 'private-check')
+  assert.ok(view.find({ text: 'I tested it and it works' })?.disabled)
+  assert.equal(view.host.calls.length, calls)
+  assert.equal(JSON.stringify(view.persisted), before)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('only recorded passes count; even a verified board cannot authorize a merge', async () => {
+  const view = await open([
+    {
+      ...task,
+      stage: 'done',
+      nextCheck: 'private-check',
+      checks: { main: 'pass', mistake: 'pass' }
+    },
+    { title: 'Legacy', stage: 'done' },
+    {
+      title: 'Skipped',
+      stage: 'done',
+      nextCheck: 'sample',
+      checks: { main: 'pass', mistake: 'skip' }
+    },
+    { title: 'Idea', stage: 'idea' }
+  ])
+  for (const q of ['Should we merge?', 'Is this ready for a merge?', 'Can I merge this PR?']) {
+    await view.type(question, q, { replace: true, submit: true })
+    assert.ok(view.find({ text: 'Merge readiness is unknown' }), q)
+    assert.ok(view.find({ text: /1 of 3 board tasks/ }))
+    assert.equal(JSON.stringify(view.tree()).includes('private-'), false)
+    assert.equal(view.find(draft), null)
+  }
+  await view.type(question, 'Can I merge two accounts?', { replace: true, submit: true })
+  assert.equal(view.find(review), null)
+  assert.match(String(view.find(draft)?.props.value), /smallest useful version/)
+  await view.press({ text: 'Discard draft' })
+  await view.type(question, 'My test failed', { replace: true, submit: true })
+  assert.match(String(view.find(draft)?.props.value), /reproduce/)
+  await view.unmount()
+})
+
+test('no workspace or a done agent cannot certify a merge or supply private context', async () => {
+  for (const selected of [true, false]) {
+    const view = await mount(panel, {
+      host: mockHost({
+        results: {
+          'workspace.readContext': selected ? workspace : null,
+          'agents.list': {
+            agents: [
+              {
+                agent: 'codex',
+                state: 'done',
+                stateStartedAt: 123,
+                terminalId: null,
+                title: 'private-title',
+                sessionId: 'private-session'
+              }
+            ]
+          }
+        }
+      })
+    })
+    const calls = view.host.calls.length
+    await view.type(question, 'Is this PR ready to merge?', { submit: true })
+    assert.ok(view.find({ text: 'Merge readiness is unknown' }))
+    assert.ok(view.find({ text: selected ? /No tests to show/ : /can’t check your board/ }))
+    assert.equal(view.find({ text: 'Open this task' }), null)
+    await view.press(review)
+    assert.equal(JSON.stringify(view.tree()).includes('private-'), false)
+    assert.equal(view.host.calls.length, calls)
+    await view.unmount()
+  }
 })

@@ -1,4 +1,11 @@
 export const prompts = {
+  mergeReview: {
+    title: 'Ask for a merge review',
+    request:
+      'Review only. Do not merge, publish, approve, run commands or change anything. Which change and target branch are we reviewing? From the evidence already available, tell me what passed on the latest version, what failed, and what remains unknown. Include conflicts, required reviews and any missing checks. What should I do next?',
+    check:
+      'Look for the exact change, the branch it would join and results for the latest version. If evidence is missing, hold off.'
+  },
   implementation: {
     title: 'Build just this step',
     request:
@@ -62,7 +69,7 @@ export const prompts = {
   }
 }
 export type Goal = keyof typeof prompts
-export type Answer = Goal | 'find' | 'where' | 'newChat' | 'next' | 'private' | 'terms'
+export type Answer = Goal | 'find' | 'where' | 'newChat' | 'next' | 'private' | 'terms' | 'merge'
 
 export function match(value: string): Answer {
   const q = value
@@ -93,6 +100,23 @@ export function match(value: string): Answer {
   }
   if (/\b(where am i|which workspace|what project am i in)\b/.test(q)) {
     return 'where'
+  }
+  if (
+    /\b(?:(?:ready|safe|ok(?:ay)?|time) (?:for (?:a |the )?merge|to merge)|(?:can|could|should|may|do) (?:i|we|you) merge|merge (?:readiness|check|status)|(?:pr|pull request) ready|ready for (?:the )?main)\b/.test(
+      q
+    ) &&
+    !/\bmerge (?:two |the |my |these |our )?(?:accounts?|contacts?|records?|documents?|lists?|cells?|files?|pdfs?)\b/.test(
+      q
+    )
+  ) {
+    return 'merge'
+  }
+  if (
+    /\b(?:tests?|checks?) (?:has |have |is |are )?(?:failed|failing|didnt pass)|\bfailed (?:the |a )?(?:tests?|checks?)\b/.test(
+      q
+    )
+  ) {
+    return 'fix'
   }
   if (
     /\b(mentor|teach me as we build|walk me through it|what (should (we|i) (do|build)|is|do i do|do we do) next|whats next|what next|waiting|needs? me|needs? my attention|status|blocked)\b/.test(
@@ -130,4 +154,22 @@ export function match(value: string): Answer {
     return 'find'
   }
   return 'build'
+}
+
+export function chatLabels(
+  question: string,
+  reports: { slot?: number; name: string }[],
+  names: Record<number, string>
+) {
+  const words = (s: string) =>
+    ` ${s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()} `
+  return reports.flatMap(({ slot, name }) => {
+    const label = slot && names[slot]?.trim()
+    return label && words(label).trim().length >= 3 && words(question).includes(words(label))
+      ? [{ slot, name, label }]
+      : []
+  })
 }

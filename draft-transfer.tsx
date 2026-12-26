@@ -1,4 +1,4 @@
-import { Box, Button, Collapsible, Stack, Text, Textarea } from 'orca'
+import { Box, Button, Collapsible, Heading, Stack, Text, Textarea } from 'orca'
 
 export function ChatStart() {
   return (
@@ -64,6 +64,47 @@ export function DraftTransfer({ text, unsafe, locked, lock, edit }: Props) {
       <Collapsible title="I don’t have a chat yet">
         <ChatStart />
       </Collapsible>
+    </Stack>
+  )
+}
+
+export function ChatFind({
+  matches,
+  resume
+}: {
+  matches: { slot?: number; name: string; label: string }[]
+  resume: () => void
+}) {
+  return (
+    <Stack gap="sm">
+      <Heading level={2}>Return to your project chat</Heading>
+      {matches.length ? (
+        <>
+          <Text>Matches your chat labels</Text>
+          {matches.slice(0, 5).map((a) => (
+            <Text key={a.slot}>
+              {a.name} · Chat {a.slot} · {a.label}
+            </Text>
+          ))}
+          <Text>
+            Compare your labels with the open tabs. These numbers aren’t Orca tab numbers.
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text>
+            If you see the earlier messages, you’re already there. Otherwise, open your project and
+            check its chat tabs or Agent Session History.
+          </Text>
+          <Text muted>
+            I can’t search or open chats. For the example team, look under Bots → Founder’s Guide
+            Team. Your group may have another name.
+          </Text>
+        </>
+      )}
+      <Button size="sm" variant="outline" onPress={resume}>
+        Help me pick up the work
+      </Button>
     </Stack>
   )
 }

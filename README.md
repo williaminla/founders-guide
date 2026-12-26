@@ -9,6 +9,12 @@ Open the book in the right sidebar, next to your project chat.
 - **Already have a task?** Choose **Continue building**, **Work through this decision** or **Test this step** on the suggested task. You can change the selection. Describe what success looks like, review the plan, then try the preview and record the results. This updates your board, not your code. A chat that needs a reply takes priority.
 - **Starting fresh?** In **Ask Founder’s Guide**, type a goal like “Make signup easier on a phone” and choose **Help me with this**. To keep it, expand **Save a next step**, enter a short title or choose **Use my goal as the title** for goals up to 60 characters. Check the title before choosing **Add to Build Board**. Only that title becomes a task. Saving requires a workspace with autosave.
 
+### Is it ready to merge?
+
+Ask **“Is it ready to merge?”** The Guide highlights a failed or unfinished check on your board. **Open this task** returns to that feature. A passing test on your board does not prove the change can join the main version. The Guide can’t see which tasks are included, automated checks, approvals or conflicts.
+
+Choose **Draft a review request** to prepare a read-only question for your project chat. It includes no board notes, task names or original question. Nothing is sent or merged.
+
 ### Move a draft to chat without copy and paste
 
 1. Open the project chat you want first. For a new Codex chat in Orca 1.4.323, choose **New Tab (+) → menu next to Codex → Launch chat**. Check that you see a message box, not a terminal.
@@ -148,7 +154,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.5.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.5.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.6.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.6.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

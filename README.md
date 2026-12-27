@@ -4,7 +4,12 @@
 
 ## Start here
 
-Open the book in the right sidebar, next to your project chat.
+Open a project in Orca Desktop and choose the **book** in the right sidebar. **Live Mentor** shows what Orca last reported, one recommended step and a button to get started. Try asking **“What’s happening?”** or **“What should I do next?”**
+
+- **Why this step?** See what came from Orca and what came from your Build Board. Choose a coaching style: **Explain like I’m 8**, **Teach me** or **Just tell me what to do**. The choice follows your workspace saving preference.
+- **Walk me through it** gives an example and a way to check the result. A waiting chat comes first, then a failed check you can address. Otherwise, look for decisions, work to test or an unfinished step with its prerequisites met. A chat marked done does not verify a task.
+- **What updates automatically?** While the panel is open, the Guide checks the selected workspace again when Orca reports a change. The time beside Live Mentor is the last check, not when work started. A change like **working → waiting** requires the same identifiable session and increasing status times. If updates are missing, check the original chat before repeating work.
+- **What stays private?** The Guide uses local rules, not an AI service. It cannot see your screen, read chat messages or check your code. It never sends anything, runs a command or approves work. Status updates do not overwrite drafts in the same project. Changing projects or losing access clears temporary drafts.
 
 - **Already have a task?** Choose **Continue building**, **Work through this decision** or **Test this step** on the suggested task. You can change the selection. Describe what success looks like, review the plan, then try the preview and record the results. This updates your board, not your code. A chat that needs a reply takes priority.
 - **Starting fresh?** In **Ask Founder’s Guide**, type a goal like “Make signup easier on a phone” and choose **Help me with this**. To keep it, expand **Save a next step**, enter a short title or choose **Use my goal as the title** for goals up to 60 characters. Check the title before choosing **Add to Build Board**. Only that title becomes a task. Saving requires a workspace with autosave.
@@ -24,8 +29,6 @@ Choose **Draft a review request** to prepare a read-only question for your proje
 5. Return to the task to try the result. The Guide cannot see where a draft landed, read replies, approve changes or send messages. It uses local rules, not an AI service. A chat may use your plan and act with its own permissions.
 
 Tested with native Codex and Claude chat boxes on Orca Desktop 1.4.323 for Windows. Other chat surfaces may handle drops or line breaks differently.
-
-Choose **Walk me through it** for one practical lesson based on your Build Board and Orca’s reported activity. A waiting conversation takes priority. A chat saying “done” is a reason to check, not proof that something works. The Guide doesn’t assume that a particular chat worked on your task.
 
 Lost? Try **Find my project chat** or **Start a new chat**. Orca’s App Rail is for navigation and Activity Center for alerts. You can name chats temporarily under **Show full Guide → Name your chats** and ask where to find a label (three or more characters). Chat labels are your own notes, not a search of message history.
 
@@ -64,6 +67,8 @@ Open a workspace and select the book icon. Under **Build Board**, try **Plan a f
 The walkthrough uses the board’s saved stage and next check. Select a feature to resume it. Test wording appears in the planning example, so leave out sensitive information. The Guide doesn’t send it.
 
 **Did the fix actually work?** Ask that question in the Guide and choose a task with a failed check. When you have an updated preview, choose **Guide my retest**. Repeat the original steps with sample data, then try a common mistake. **Same problem** or **Different problem** keeps the task open. Only choose **Confirm both checks** if you saw both results yourself.
+
+**Still having trouble?** After a failed retest, describe what you saw using sample details. Choose **Draft a chat update**. The draft combines the check you tried, whether the problem changed and your new observation. It leaves out your feature title, saved notes and earlier report. Edit the draft and choose **Get ready to drag**. Only you can send it in your project chat. **Return to Building** clears the update and keeps the failed check. **Discard update** lets you start over without changing the earlier report.
 
 ## Ready to Launch?
 
@@ -158,7 +163,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.7.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.7.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.8.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.8.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

@@ -73,10 +73,16 @@ export function observe(
   let lastFocus: string | null = null
   let mountedFocus: string | null = null
   let slots = new Map<string, number>()
+  let previous = new Map<number, Report>()
   let nextSlot = 1
   let revision = 0
   let pending = false
   const options = { signal: ctx.signal, timeoutMs: 5000 }
+  function forgetSessions() {
+    lastFocus = null
+    slots.clear()
+    previous.clear()
+  }
 
   async function refresh(clear = false) {
     if (ctx.signal.aborted) {
@@ -93,6 +99,7 @@ export function observe(
     const current = () => request === revision && !ctx.signal.aborted
     try {
       if (!host.has('workspace.readContext') || !host.has('agents.list')) {
+        forgetSessions()
         publish({ kind: 'unsupported' })
         return
       }
@@ -101,12 +108,14 @@ export function observe(
         return
       }
       if (!before) {
+        forgetSessions()
         publish({ kind: 'unselected' })
         return
       }
       // Some panels receive no path-free ID. A name or branch cannot prove focus.
       const key = focusKey(before)
       if (!key) {
+        forgetSessions()
         publish({ kind: 'disconnected' })
         return
       }
@@ -119,6 +128,7 @@ export function observe(
         return
       }
       if (!after || focusKey(after) !== key) {
+        forgetSessions()
         publish({ kind: 'disconnected' })
         return
       }
@@ -129,6 +139,7 @@ export function observe(
       const reports = project(result.agents, checked)
       // Only unique, continuously observed sessions keep their local label.
       const currentSlots = new Map<string, number>()
+      const latest = new Map<number, Report>()
       const ids = result.agents.map((row) => row.sessionId)
       ids.forEach((id, index) => {
         if (typeof id !== 'string' || !id.trim() || ids.indexOf(id) !== ids.lastIndexOf(id)) {
@@ -137,9 +148,20 @@ export function observe(
         const token = JSON.stringify([result.agents[index].agent, id])
         const slot = (!changed && slots.get(token)) || nextSlot++
         currentSlots.set(token, slot)
-        reports[index].slot = slot
+        const report = reports[index]
+        report.slot = slot
+        const prior = previous.get(slot)
+        if (prior?.since && report.since) {
+          if (prior.since < report.since && prior.status !== report.status) {
+            report.previous = prior.status
+          } else if (prior.since === report.since && prior.status === report.status) {
+            report.previous = prior.previous
+          }
+        }
+        latest.set(slot, report)
       })
       slots = currentSlots
+      previous = latest
       publish(
         {
           kind: 'ready',
@@ -155,6 +177,7 @@ export function observe(
         return
       }
       const code = error instanceof Error && 'code' in error ? error.code : null
+      forgetSessions()
       const denied =
         code === 'capability_denied' || code === 'consent_required' || code === 'not_permitted'
       publish({ kind: denied ? 'denied' : 'disconnected' })
@@ -167,9 +190,12 @@ export function observe(
   }
 
   ctx.subscriptions.push(
-    on('workspace.changed', () => {
-      lastFocus = null
-      slots.clear()
+    on('workspace.changed', ({ context }) => {
+      if (context?.workspaceId && context.workspaceId === lastFocus) {
+        void refresh()
+        return
+      }
+      forgetSessions()
       void refresh(true)
     }),
     on('agent.status.changed', () => void refresh())

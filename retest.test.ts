@@ -192,3 +192,127 @@ test('a retest in progress cannot follow a task or project switch, even on retur
     await finish(view, expectedCalls)
   }
 })
+
+const observation = { label: 'What did you see this time?' }
+const prepare = { text: 'Draft a chat update' }
+const update = { label: 'Retest update for your chat' }
+const lock = { text: 'Get ready to drag' }
+const latest = 'The spinner never stopped.'
+
+test('a chat update names the failed check and outcome but includes only the new observation', async () => {
+  for (const mistake of [false, true]) {
+    for (const text of ['Same problem', 'Different problem']) {
+      const { view, calls } = await keepReport()
+      await view.press(start)
+      if (mistake) {
+        await view.press(worked)
+      }
+      await view.press({ text })
+      const failed = JSON.stringify(view.persisted)
+      assert.equal(current(view).stage, 'review')
+      assert.equal(current(view).checks?.[mistake ? 'mistake' : 'main'], 'fail')
+      await view.type(observation, latest)
+      assert.equal(view.find(update), null)
+      await view.press(prepare)
+      const message = String(view.find(update)?.props.value)
+      assert.ok(message.toLowerCase().includes(text.toLowerCase()))
+      assert.match(message, mistake ? /\bmistake\b/i : /\bmain\b/i)
+      assert.ok(message.includes(latest))
+      assert.equal(/Reopen cards|My cards should be visible/i.test(message), false)
+      assert.equal(privateText.test(message), false)
+      await view.press({ text: 'Discard update' })
+      assert.equal(view.find(update), null)
+      assert.equal(view.find(observation)?.props.value, '')
+      assert.ok(view.find(prepare)?.disabled)
+      await view.press(cancel)
+      await view.toggle(earlier)
+      assert.equal(view.find(draft)?.props.value, 'Unsent edit')
+      assert.equal(JSON.stringify(view.persisted), failed)
+      await finish(view, calls)
+    }
+  }
+})
+
+test('blank and private text block both retest draft creation and preparation for drag', async () => {
+  const { view, calls } = await open()
+  await view.press(start)
+  await view.press({ text: 'Same problem' })
+  const failed = JSON.stringify(view.persisted)
+  assert.equal(view.find({ ...observation, type: 'Textarea' })?.props.maxLength, 240)
+  assert.ok(view.find(prepare)?.disabled)
+  const blocked = ['  ', 'token=sample', 'C:\\Users\\demo', 'Check /home/sample']
+  for (const value of blocked) {
+    await view.type(observation, value, { replace: true })
+    assert.ok(view.find(prepare)?.disabled)
+    assert.equal(view.find(update), null)
+  }
+  await view.type(observation, latest, { replace: true })
+  await view.press(prepare)
+  for (const value of blocked) {
+    await view.type(update, value, { replace: true })
+    assert.ok(view.find(lock)?.disabled)
+    assert.equal(view.find({ text: 'Edit draft' }), null)
+  }
+  const edited = 'The spinner stayed on screen for a minute.'
+  await view.type(update, edited, { replace: true })
+  await view.press(lock)
+  assert.equal(view.find(update)?.props.value, edited)
+  assert.equal(view.find(lock), null)
+  assert.equal(JSON.stringify(view.persisted), failed)
+  await view.press({ text: 'Edit draft' })
+  await view.type(update, ' Please investigate.')
+  assert.equal(view.find(update)?.props.value, `${edited} Please investigate.`)
+  await view.press({ text: 'Discard update' })
+  assert.equal(view.find(observation)?.props.value, '')
+  assert.equal(JSON.stringify(view.persisted), failed)
+  await finish(view, calls)
+})
+
+test('leaving a prepared update keeps the old report and failed check for the next build', async () => {
+  const { view, calls } = await keepReport()
+  await view.press(start)
+  await view.press(worked)
+  await view.press({ text: 'Different problem' })
+  await view.type(observation, latest)
+  await view.press(prepare)
+  await view.press(lock)
+  await view.press({ text: 'Return to Building' })
+  assert.equal(current(view).stage, 'active')
+  assert.deepEqual(current(view).checks, { main: 'pending', mistake: 'fail' })
+  await view.toggle(earlier)
+  assert.equal(view.find(draft)?.props.value, 'Unsent edit')
+  assert.equal(JSON.stringify(view.persisted).includes(latest), false)
+  await view.press({ text: 'I have a preview to test' })
+  await view.press(start)
+  await view.press({ text: 'Same problem' })
+  assert.equal(view.find(observation)?.props.value, '')
+  assert.equal(view.find(update), null)
+  await finish(view, calls)
+})
+
+test('a new attempt or a different task cannot inherit a retest update', async () => {
+  const { view, calls } = await open()
+  const feature = { label: 'Feature to work on' }
+  const options = view.find(feature)?.props.options as { value: string }[]
+  await view.press(start)
+  await view.press({ text: 'Same problem' })
+  const failed = JSON.stringify(view.persisted)
+  await view.type(observation, latest)
+  await view.press({ text: 'Try again' })
+  await view.press({ text: 'Different problem' })
+  assert.equal(view.find(observation)?.props.value, '')
+  await view.type(observation, latest)
+  await view.press(prepare)
+  await view.press(lock)
+  for (const option of [options[1], options[0]]) {
+    await view.select(feature, option.value)
+    assert.equal(JSON.stringify(view.tree()).includes(latest), false)
+    await view.press(start)
+    await view.press({ text: 'Same problem' })
+    assert.equal(view.find(update), null)
+    assert.equal(view.find(observation)?.props.value, '')
+    assert.equal(view.find({ text: 'Edit draft' }), null)
+  }
+  assert.equal(JSON.stringify(view.persisted), failed)
+  await finish(view, calls)
+})

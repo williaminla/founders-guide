@@ -5,6 +5,7 @@ export type Report = {
   name: string
   status: Status
   since: number | null
+  previous?: Status
 }
 
 const priority = { blocked: 0, waiting: 0, unknown: 1, done: 2, working: 3 }
@@ -17,6 +18,7 @@ export type ChecklistEntry = {
   requires?: number
   section?: string
   live?: boolean
+  checks?: { main: string; mistake: string }
 }
 
 export function prerequisite<T extends ChecklistEntry>(tasks: readonly T[], task: T) {
@@ -63,13 +65,21 @@ export function dayKey(date = new Date()) {
   ].join('-')
 }
 
+export function failedCheck(task: ChecklistEntry) {
+  return (
+    (task.stage === 'review' || task.stage === 'active') &&
+    (task.checks?.main === 'fail' || task.checks?.mistake === 'fail')
+  )
+}
+
 export function focusTask<T extends ChecklistEntry>(tasks: readonly T[]) {
+  const ready = (task: T) => !task.requires || prerequisite(tasks, task)?.stage === 'done'
+  const failure = tasks.find((task) => failedCheck(task) && ready(task))
+  if (failure) {
+    return failure
+  }
   return ['stuck', 'review', 'active', 'next', 'idea']
-    .map((stage) =>
-      tasks.find(
-        (t) => t.stage === stage && (!t.requires || prerequisite(tasks, t)?.stage === 'done')
-      )
-    )
+    .map((stage) => tasks.find((t) => t.stage === stage && ready(t)))
     .find(Boolean)
 }
 
@@ -98,7 +108,9 @@ export function dailyBrief(
     blockers.push(`Decision needed: ${names(stuck)}.`)
   }
   let next = guide.next
-  if (!waiting.length && guide.agents[0]?.status !== 'unknown') {
+  if (!waiting.length && focus && failedCheck(focus)) {
+    next = `Check for a fix to “${focus.title}”, then repeat the failed step in the updated preview.`
+  } else if (!waiting.length && guide.agents[0]?.status !== 'unknown') {
     if (!focus && tasks.some((t) => t.stage !== 'done') && guide.agents[0]?.status !== 'done') {
       next =
         'Open Product Map and check the missing or circular prerequisites before starting more work.'

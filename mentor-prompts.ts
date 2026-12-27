@@ -135,7 +135,7 @@ export function match(value: string): Answer {
     return 'fix'
   }
   if (
-    /\b(mentor|teach me as we build|walk me through it|what (should (we|i) (do|build)|is|do i do|do we do) next|whats next|what next|waiting|needs? me|needs? my attention|status|blocked)\b/.test(
+    /\b(mentor|teach me as we build|walk me through it|what (should (we|i) (do|build)|is|do i do|do we do) next|whats next|what next|waiting|needs? me|needs? my attention|status|blocked|what(?:s| is) (?:happening|going on)|what (?:are|is) (?:my |our )?(?:agents?|codex|claude|orca) doing|(?:most productive|best) next step)\b/.test(
       q
     )
   ) {

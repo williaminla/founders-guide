@@ -78,6 +78,87 @@ export function DraftTransfer({
   )
 }
 
+export type RetestMessage =
+  | { kind: 'observation'; text: string }
+  | { kind: 'draft'; text: string; locked: boolean }
+
+export function RetestUpdate({
+  check,
+  result,
+  message,
+  change
+}: {
+  check: 'main' | 'mistake'
+  result: 'same' | 'different'
+  message?: RetestMessage
+  change: (value?: RetestMessage) => void
+}) {
+  if (message?.kind === 'draft') {
+    return (
+      <Stack gap="sm">
+        <DraftTransfer
+          label="Retest update for your chat"
+          text={message.text}
+          locked={message.locked}
+          lock={(locked) => change({ ...message, locked })}
+          edit={(text) => change({ ...message, text: text.slice(0, 1200) })}
+        />
+        <Button size="sm" variant="ghost" onPress={() => change()}>
+          Discard update
+        </Button>
+      </Stack>
+    )
+  }
+  const observation = message?.text ?? ''
+  const unsafe = sensitive.test(observation)
+  const main = check === 'main'
+  function prepare() {
+    const test = main ? 'I tried the main steps again' : 'I tested how the app handles a mistake'
+    const comparison = result === 'same' ? 'the same problem' : 'a different problem'
+    change({
+      kind: 'draft',
+      locked: false,
+      text: [
+        `${test} and saw ${comparison}.`,
+        observation.trim(),
+        'What might explain this? Suggest one next step and how to test it. Wait for my approval before making changes.'
+      ].join('\n\n')
+    })
+  }
+  return (
+    <Stack gap="sm">
+      <Text weight="semibold" tone="warning">
+        {result === 'same' ? 'The problem is still there' : 'Something else went wrong'}
+      </Text>
+      <Text>
+        {main
+          ? 'Describe what you tried and what happened instead.'
+          : 'Describe the mistake you tried and how the app responded.'}
+      </Text>
+      <Textarea
+        label="What did you see this time?"
+        rows={3}
+        maxLength={240}
+        value={observation}
+        placeholder={
+          main
+            ? 'I tapped Save, but my changes disappeared when I reopened the page.'
+            : 'I left the email blank. The page froze instead of showing a warning.'
+        }
+        onChange={(value) => change({ kind: 'observation', text: value.slice(0, 240) })}
+      />
+      {unsafe && <Text tone="warning">Remove private details before preparing an update.</Text>}
+      <Text size="xs" muted>
+        Use sample details only. Your earlier report stays separate. Switching tasks clears this
+        update.
+      </Text>
+      <Button size="sm" disabled={unsafe || !observation.trim()} onPress={prepare}>
+        Draft a chat update
+      </Button>
+    </Stack>
+  )
+}
+
 export function ChatFind({
   matches,
   resume

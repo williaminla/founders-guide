@@ -1,5 +1,7 @@
-import { Box, Button, Collapsible, Heading, read, Stack, Text, type OrcaNode } from 'orca'
-import { type brief, focusTask, needsInput } from './briefing'
+import { Box, Button, Collapsible, Heading, read, RelativeTime, Row, Stack, Text } from 'orca'
+import { type brief, needsInput } from './briefing'
+import { lesson, selectedTask } from './mentor-step'
+import { MentorStyle, mentorStyle } from './coach'
 import { items } from './task-board'
 
 type Summary = ReturnType<typeof brief>
@@ -106,87 +108,80 @@ export function MergeCheck({
   )
 }
 
-function lesson(status: Summary) {
-  const agent = status.agents[0]
-  const tasks = read(items)
-  const task = focusTask(tasks)
-  if (agent && needsInput(agent)) {
-    return {
-      step: 'Check Activity Center or the original chat before you reply.',
-      why: 'A question and a request to change something can look alike.',
-      tryIt: 'Can you name what would change and who would notice?',
-      check:
-        'If not, ask “What would happen if I said yes? Could we undo it?” Hold off until you know.'
-    }
-  }
-  if (agent?.status === 'unknown') {
-    return {
-      step: status.next,
-      why: 'A missing update can mean a lost connection.',
-      tryIt: 'Compare the last message in the original chat with your request.',
-      check: 'If the result is unclear, ask for an update instead of starting a second copy.'
-    }
-  }
-  if (task?.stage === 'stuck') {
-    return {
-      board: true,
-      step: `What choice is holding up “${task.title}”?`,
-      why: 'A small experiment can settle a big choice.',
-      tryIt: 'Name two options. Which could you try with one person and undo tomorrow?',
-      check: 'If neither is easy to undo, sketch both and ask someone which they understand.'
-    }
-  }
-  if (task?.stage === 'review' || agent?.status === 'done') {
-    const review = task?.stage === 'review' ? task : undefined
-    return {
-      board: !!review,
-      step: review
-        ? `Ready to test: “${review.title}”`
-        : 'Open the last reply. If there’s a preview, try the change before calling it done.',
-      why: 'A finished change can still leave a customer stuck.',
-      tryIt: 'In a preview with pretend data, try one action. Say what you expect to see first.',
-      hasCheck: !!review?.nextCheck?.trim(),
-      check:
-        'Compare the result with your prediction. Did the whole task work, or just the first click?',
-      test: true
-    }
-  }
-  if (!task && tasks.some((t) => t.stage !== 'done')) {
-    return {
-      step: 'Open Show full Guide → Product Map.',
-      why: 'Every open task depends on something else.',
-      tryIt: 'Follow the links back to the first task you can try.',
-      check: 'If you end up where you started, check which link is unnecessary.'
-    }
-  }
-  return {
-    board: !!task,
-    step: task
-      ? `Up next: “${task.title}”. What should you see when it works?`
-      : agent
-        ? status.next
-        : 'Think of one thing you want someone to do. I’ll help you turn it into a small test.',
-    why: 'A result you can see is easier to build and test than a vague wish.',
-    tryIt: 'Finish this sentence: “When I ___, I should see ___.”',
-    check:
-      task || agent
-        ? 'Could someone test that without asking you? If not, name the exact result they should see.'
-        : 'For example: “When I reopen my draft, I should see my last edit.”'
-  }
+const states = {
+  working: 'working',
+  done: 'done',
+  waiting: 'waiting',
+  blocked: 'blocked',
+  unknown: 'unverifiable'
 }
 
 export function BuildMentor({
   status,
   expanded,
-  action,
+  checked,
+  open,
+  draft,
+  map,
   example
 }: {
   status: Summary
   expanded: boolean
-  action?: OrcaNode
-  example?: (goal: string) => void
+  checked: number
+  open: (id: number) => void
+  draft: (kind: 'waiting' | 'review' | 'resume') => void
+  map: () => void
+  example: (goal: string) => void
 }) {
-  const tip = lesson(status)
+  const tasks = read(items)
+  const task = selectedTask(status, tasks)
+  const tip = lesson(status, task, tasks)
+  const style = mentorStyle()
+  const agent = status.agents[0]
+  const waiting = agent && needsInput(agent)
+  const sameProvider = agent && status.agents.filter((a) => a.name === agent.name).length > 1
+  const linked = agent?.slot && tasks.filter((t) => t.slot === agent.slot && t.stage !== 'done')
+  const linkedTitle = linked && linked.length === 1 ? linked[0].title : null
+  const empty = !agent && !tasks.length
+  const source = tip.board || (!agent && !empty) ? 'Build Board' : 'Orca'
+  const blocked = tip.board && !task
+  const goal = 'When I reopen my draft, I should see my last edit.'
+  function primary() {
+    if (task) {
+      const label =
+        task.stage === 'review'
+          ? 'Test this step'
+          : task.stage === 'stuck'
+            ? 'Work through this decision'
+            : 'Continue building'
+      return { label, act: () => open(task.id) }
+    }
+    if (blocked) {
+      return { label: 'Show my board', act: map }
+    }
+    if (waiting) {
+      return { label: 'Help me reply', act: () => draft('waiting') }
+    }
+    if (empty) {
+      return { label: 'Try a sample goal', act: () => example(goal) }
+    }
+    if (!agent || agent.status === 'done') {
+      return { label: 'Help me test it', act: () => draft('review') }
+    }
+    return { label: 'Continue where I left off', act: () => draft('resume') }
+  }
+  const { label, act } = primary()
+  const headline = tip.board
+    ? tip.step
+    : !agent
+      ? empty
+        ? 'What would you like to make?'
+        : 'Your board shows every task as verified'
+      : agent.status === 'unknown'
+        ? 'Status is unverifiable'
+        : agent.status === 'done'
+          ? `${agent.name} reports done`
+          : status.title
   const steps = (
     <Stack gap="sm">
       {!tip.board && status.agents.length > 0 && (
@@ -194,16 +189,12 @@ export function BuildMentor({
           {status.limit}
         </Text>
       )}
-      <Text>{tip.why}</Text>
+      {style !== 'teach' && <Text>{tip.why}</Text>}
       <Text weight="medium">{tip.tryIt}</Text>
       {tip.hasCheck && <Text>Your saved check is on the Build Board under Pick up later.</Text>}
       <Text>{tip.check}</Text>
-      {example && !tip.board && !status.agents.length && !read(items).length && (
-        <Button
-          size="sm"
-          variant="outline"
-          onPress={() => example('When I reopen my draft, I should see my last edit.')}
-        >
+      {empty && (
+        <Button size="sm" variant="outline" onPress={() => example(goal)}>
           Try this example
         </Button>
       )}
@@ -233,13 +224,67 @@ export function BuildMentor({
     </Stack>
   )
   return (
-    <Box background="muted" radius="md" padding="sm" gap="xs">
-      <Heading level={2}>
-        {tip.board ? 'From your board' : status.agents.length ? status.title : 'Start small'}
-      </Heading>
-      <Text>{tip.step}</Text>
-      {action}
+    <Stack gap="sm">
+      <Row align="center" justify="between" wrap>
+        <Heading level={1}>Live Mentor</Heading>
+        <Text size="xs" muted>
+          Checked <RelativeTime at={checked} />
+        </Text>
+      </Row>
+      <Box background="muted" radius="md" padding="sm" gap="sm">
+        <Text size="xs" muted>
+          {source}
+          {agent && (tip.board || agent.previous || status.agents.length > 1)
+            ? ` · ${agent.name}: ${agent.previous ? `${states[agent.previous]} → ` : ''}${states[agent.status]}`
+            : ''}
+          {!agent ? ' · No agent updates yet' : ''}
+        </Text>
+        <Heading level={2}>{headline}</Heading>
+        {waiting && linkedTitle && <Text>{`You linked this chat to “${linkedTitle}”.`}</Text>}
+        {sameProvider && !linkedTitle && !tip.board && (
+          <Text>More than one {agent.name} chat. Match the status in Orca first.</Text>
+        )}
+        <Text>{style === 'brief' ? tip.short : (tip.next ?? tip.step)}</Text>
+        {style === 'teach' && <Text>{tip.why}</Text>}
+        {style === 'simple' && agent?.status === 'done' && !tip.board && (
+          <Text>“Done” means the chat finished, not that the change works.</Text>
+        )}
+        <Button variant="solid" icon="next" onPress={act}>
+          {label}
+        </Button>
+      </Box>
+      <Collapsible title="Why this step?">
+        <Stack gap="sm">
+          {style !== 'teach' && <Text>{tip.why}</Text>}
+          {agent ? (
+            <Text>
+              Orca last reported {agent.name} as {states[agent.status]}.
+              {agent.since ? (
+                <>
+                  {' '}
+                  Status changed <RelativeTime at={agent.since} />.
+                </>
+              ) : (
+                ' Time unknown.'
+              )}
+            </Text>
+          ) : (
+            <Text>No status to check. Work may still be running.</Text>
+          )}
+          {task && (
+            <Text>
+              {task.slot && task.slot === agent?.slot
+                ? 'You linked this task to this chat. The link doesn’t verify the result.'
+                : 'The task comes from your board. I can’t tell which chat worked on it.'}
+            </Text>
+          )}
+          <Text size="xs" muted>
+            Updates while open. I can’t see your screen, chats or code. Nothing is sent to AI.
+          </Text>
+          <MentorStyle />
+        </Stack>
+      </Collapsible>
       {expanded ? steps : <Collapsible title="Walk me through it">{steps}</Collapsible>}
-    </Box>
+    </Stack>
   )
 }

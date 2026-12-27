@@ -334,7 +334,12 @@ export default function Panel() {
       </Row>
       {!expanded && (
         <Stack gap="sm">
-          <AskGuide workspace={view.workspace} reports={view.agents} names={read(names)} />
+          <AskGuide
+            workspace={view.workspace}
+            reports={view.agents}
+            names={read(names)}
+            live={{ checked: view.checked, map: () => set(full, true) }}
+          />
           {!asking() && (
             <Collapsible title="Optional: work with a team">
               <PracticeButton />

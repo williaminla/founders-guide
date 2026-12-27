@@ -184,11 +184,13 @@ function ChatDraft({ kind }: { kind: Goal }) {
 export function AskGuide({
   workspace,
   reports,
-  names
+  names,
+  live
 }: {
   workspace?: string
   reports: Report[]
   names: Record<number, string>
+  live?: { checked: number; map: () => void }
 }) {
   const status = brief(reports)
   const first = status.agents[0]
@@ -206,7 +208,7 @@ export function AskGuide({
   const value = read(goal)
   const result = read(answer)
   const drafting = result && Object.hasOwn(prompts, result)
-  const showTask = !!task && !value.trim() && !result && !waiting && first?.status !== 'unknown'
+  const showMentor = live && ((!result && !value.trim()) || result === 'next')
   const labels = (text: string) => chatLabels(text, reports, names)
   const ask = (raw: string) => {
     const text = raw.trim().slice(0, 480)
@@ -248,32 +250,31 @@ export function AskGuide({
   }
   return (
     <Stack gap="sm">
-      <Heading level={1}>Ask Founder’s Guide</Heading>
+      {showMentor && (
+        <BuildMentor
+          status={status}
+          expanded={result === 'next'}
+          checked={live.checked}
+          map={live.map}
+          open={startTask}
+          draft={(kind) => choose(kind, '')}
+          example={(text) => {
+            set(goal, text)
+            choose('build', text)
+          }}
+        />
+      )}
+      <Heading level={2}>Ask Founder’s Guide</Heading>
       {drafting ? (
         <ChatDraft kind={result as Goal} />
       ) : (
         <>
-          {showTask && (
-            <BuildMentor
-              status={status}
-              expanded={false}
-              action={
-                <Button icon="next" onPress={() => startTask(task.id)}>
-                  {task.stage === 'review'
-                    ? 'Test this step'
-                    : task.stage === 'stuck'
-                      ? 'Work through this decision'
-                      : 'Continue building'}
-                </Button>
-              }
-            />
-          )}
           <Textarea
             key="ask-goal"
             label="What would you like to build next?"
             placeholder="Make it easier for people to sign up"
             value={value}
-            rows={3}
+            rows={2}
             maxLength={480}
             onChange={(v) => {
               set(goal, v.slice(0, 480))
@@ -281,7 +282,7 @@ export function AskGuide({
             }}
             onSubmit={ask}
           />
-          {result !== 'retest' && (
+          {!showMentor && result !== 'retest' && (
             <Text muted size="xs">
               {result === 'merge'
                 ? 'Based on your board only. I can’t see code or approvals.'
@@ -304,7 +305,7 @@ export function AskGuide({
               </Button>
             </>
           ) : (
-            !showTask && (
+            !showMentor && (
               <Row wrap align="center">
                 <Button
                   variant="solid"
@@ -355,15 +356,10 @@ export function AskGuide({
               left.
             </Text>
           )}
-          {workspace && !showTask && ((!result && !value.trim()) || result === 'next') && (
-            <BuildMentor
-              status={status}
-              expanded={result === 'next'}
-              example={(text) => {
-                set(goal, text)
-                choose('build', text)
-              }}
-            />
+          {showMentor && result === 'next' && (
+            <Button variant="ghost" size="sm" onPress={clearAsk}>
+              Clear
+            </Button>
           )}
           {!result && !value.trim() && (
             <Row wrap>

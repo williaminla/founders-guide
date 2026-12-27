@@ -4,14 +4,20 @@ import { keep, saving } from './workspace-save'
 const level = atom('simple')
 const team = atom('one')
 const step = atom(0)
-const learning = atom<{ level: string; team: string; step: number } | null>('learning', null, {
-  persist: 'workspace'
-})
+const modes = [
+  { value: 'simple', label: 'Explain like I’m 8' },
+  { value: 'teach', label: 'Teach me' },
+  { value: 'brief', label: 'Just tell me what to do' }
+]
+const mode = atom('simple')
+type Learning = { level: string; team: string; step: number; mentor?: string }
+const learning = atom<Learning | null>('learning', null, { persist: 'workspace' })
 export function resumeCoach(clear = false) {
   if (clear) {
     keep(learning, null)
   }
   const last = saving() ? read(learning) : null
+  set(mode, modes.find((m) => m.value === last?.mentor)?.value ?? 'simple')
   set(level, last && styles.some((s) => s.value === last.level) ? last.level : 'simple')
   set(team, last?.team === 'two' ? 'two' : 'one')
   set(
@@ -22,7 +28,26 @@ export function resumeCoach(clear = false) {
   )
 }
 function remember() {
-  keep(learning, { level: read(level), team: read(team), step: read(step) })
+  keep(learning, { level: read(level), team: read(team), step: read(step), mentor: read(mode) })
+}
+export function mentorStyle() {
+  return read(mode)
+}
+
+export function MentorStyle() {
+  return (
+    <Select
+      label="Coaching style"
+      value={read(mode)}
+      options={modes}
+      onChange={(value) => {
+        if (modes.some((m) => m.value === value)) {
+          set(mode, value)
+          remember()
+        }
+      }}
+    />
+  )
 }
 const styles = [
   {

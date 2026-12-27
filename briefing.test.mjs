@@ -14,6 +14,16 @@ test('dependencies prevent circular choices and missing prerequisites never look
   assert.match(dailyBrief([c, b], []).next, /Product Map/)
 })
 
+test('the briefing and mentor focus on a failed check before unrelated decisions', () => {
+  const tasks = [
+    { title: 'Pick a color', stage: 'stuck' },
+    { title: 'Pay', stage: 'review', checks: { main: 'fail', mistake: 'pending' } }
+  ]
+  assert.equal(focusTask(tasks), tasks[1])
+  assert.match(dailyBrief(tasks, []).next, /Pay.*failed step/)
+  assert.match(dailyBrief(tasks, [{ name: 'Codex', status: 'waiting' }]).next, /waiting Codex/)
+})
+
 test('shared areas keep the first spelling and order across repeated assignments', () => {
   const tasks = [
     { owner: 'me', area: ' Checkout ' },

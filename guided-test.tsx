@@ -1,6 +1,6 @@
 import { atom, Box, Button, Collapsible, read, Row, Select, set, Stack, Text, Textarea } from 'orca'
 import { passed, type SavedTask, type Checks } from './feature-records'
-import { DraftTransfer, sensitive } from './draft-transfer'
+import { DraftTransfer, RetestUpdate, sensitive, type RetestMessage } from './draft-transfer'
 
 const empty = {
   id: 0,
@@ -13,10 +13,10 @@ const empty = {
   leaving: false
 }
 const report = atom(empty)
-type Retry = {
-  id: number
-  step: 'main' | 'mistake' | 'confirm' | 'same' | 'different'
-}
+type TestStep = 'main' | 'mistake' | 'confirm'
+type Retry =
+  | { id: number; step: TestStep }
+  | { id: number; step: 'same' | 'different'; check: keyof Checks; message?: RetestMessage }
 const retry = atom<Retry | null>(null)
 export function retesting(id: number) {
   return read(retry)?.id === id
@@ -148,18 +148,23 @@ type Props = {
   save: (checks: Checks) => void
   move: (stage: string) => void
 }
-function Retest({ task, save, move, step }: Props & { step: Retry['step'] }) {
+function Retest({ task, save, move, current }: Props & { current: Retry }) {
+  const { step } = current
   const previous = read(report)
   const history = previous.id === task.id && previous.earlier ? previous : null
-  const go = (next: Retry['step']) => set(retry, { id: task.id, step: next })
+  const go = (next: TestStep) => set(retry, { id: task.id, step: next })
   const problem = (result: 'same' | 'different') => {
+    if (step !== 'main' && step !== 'mistake') {
+      return
+    }
     save({
       main: step === 'main' ? 'fail' : 'pass',
       mistake: step === 'mistake' || task.checks?.mistake === 'fail' ? 'fail' : 'pending'
     })
-    go(result)
+    set(retry, { id: task.id, step: result, check: step })
   }
   const broken = step === 'same' || step === 'different'
+  const draft = broken && current.message?.kind === 'draft' ? current.message : null
   return (
     <Stack gap="sm">
       <Box background="muted" radius="md" padding="sm" gap="xs">
@@ -194,20 +199,34 @@ function Retest({ task, save, move, step }: Props & { step: Retry['step'] }) {
         )}
         {broken && (
           <>
-            <Text weight="semibold" tone="warning">
-              {step === 'same' ? 'The problem is still there' : 'Something else went wrong'}
-            </Text>
-            <Text>
-              {step === 'same'
-                ? 'Check that you opened the updated preview. If you did, tell your project chat which step still fails.'
-                : 'Tell your project chat what changed and which step now fails. Keep the earlier report separate.'}
-            </Text>
-            <Button size="sm" onPress={() => go('main')}>
-              Try again
-            </Button>
-            <Button size="sm" variant="outline" onPress={() => move('active')}>
-              Return to Building
-            </Button>
+            <RetestUpdate
+              check={current.check}
+              result={step}
+              message={current.message}
+              change={(message) => set(retry, { ...current, message })}
+            />
+            {draft?.locked && (
+              <Text muted size="xs">
+                After you send it yourself, return to Building. This clears the update, not the
+                failed check.
+              </Text>
+            )}
+            {(!draft || draft.locked) && (
+              <Row wrap>
+                {!draft && (
+                  <Button size="sm" variant="outline" onPress={() => go('main')}>
+                    Try again
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant={draft ? undefined : 'outline'}
+                  onPress={() => move('active')}
+                >
+                  Return to Building
+                </Button>
+              </Row>
+            )}
           </>
         )}
         {step === 'confirm' && (
@@ -275,7 +294,7 @@ export function GuidedTest({ task, save, move }: Props) {
   const hasNotes = fields.some(([key]) => data[key].trim()) || data.draft !== null
   const current = read(retry)
   if (current?.id === task.id && task.nextCheck?.trim() && failed) {
-    return <Retest task={task} save={save} move={move} step={current.step} />
+    return <Retest task={task} save={save} move={move} current={current} />
   }
   return (
     <Stack gap="sm">

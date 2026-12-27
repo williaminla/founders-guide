@@ -259,6 +259,7 @@ export function BuildMentor({
           Checked <RelativeTime at={checked} />
         </Text>
       </Row>
+      <MentorStyle />
       {choices.length > 0 && (
         <Select
           label="Coach me on"
@@ -286,7 +287,7 @@ export function BuildMentor({
         {sameProvider && !linkedTitle && !tip.board && (
           <Text>More than one {agent.name} chat. Match the status in Orca first.</Text>
         )}
-        <Text>{style === 'brief' ? tip.short : (tip.next ?? tip.step)}</Text>
+        <Text>{style === 'brief' || style === 'off' ? tip.short : (tip.next ?? tip.step)}</Text>
         {focus && task?.nextCheck?.trim() && (
           <>
             {read(shownCheck) === task.id && <Text>{task.nextCheck}</Text>}
@@ -345,7 +346,6 @@ export function BuildMentor({
           <Text size="xs" muted>
             Updates while open. I can’t see your screen, chats or code. Nothing is sent to AI.
           </Text>
-          <MentorStyle />
         </Stack>
       </Collapsible>
       {expanded ? steps : <Collapsible title="Walk me through it">{steps}</Collapsible>}

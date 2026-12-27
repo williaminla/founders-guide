@@ -1,23 +1,24 @@
-import { atom, Button, Collapsible, read, Select, set, Stack, Text } from 'orca'
+import { atom, Button, Collapsible, read, Select, set, Stack, Text, Textarea } from 'orca'
 import { keep, saving } from './workspace-save'
+import { modes, probe, setupRequest } from './project-coaching'
 
 const level = atom('simple')
 const team = atom('one')
 const step = atom(0)
-const modes = [
-  { value: 'simple', label: 'Explain like I’m 8' },
-  { value: 'teach', label: 'Teach me' },
-  { value: 'brief', label: 'Just tell me what to do' }
-]
 const mode = atom('simple')
-type Learning = { level: string; team: string; step: number; mentor?: string }
+const showRequest = atom(false)
+const confirmed = atom(false)
+type Learning = { level: string; team: string; step: number; mentor?: string; checkedMode?: string }
 const learning = atom<Learning | null>('learning', null, { persist: 'workspace' })
 export function resumeCoach(clear = false) {
   if (clear) {
     keep(learning, null)
   }
   const last = saving() ? read(learning) : null
-  set(mode, modes.find((m) => m.value === last?.mentor)?.value ?? 'simple')
+  const choice = modes.find((m) => m.value === last?.mentor)
+  set(mode, choice?.value ?? 'simple')
+  set(showRequest, false)
+  set(confirmed, !!choice && last?.checkedMode === choice.value)
   set(level, last && styles.some((s) => s.value === last.level) ? last.level : 'simple')
   set(team, last?.team === 'two' ? 'two' : 'one')
   set(
@@ -28,46 +29,133 @@ export function resumeCoach(clear = false) {
   )
 }
 function remember() {
-  keep(learning, { level: read(level), team: read(team), step: read(step), mentor: read(mode) })
+  keep(learning, {
+    level: read(level),
+    team: read(team),
+    step: read(step),
+    mentor: read(mode),
+    ...(read(confirmed) ? { checkedMode: read(mode) } : {})
+  })
 }
 export function mentorStyle() {
   return read(mode)
 }
 
 export function MentorStyle() {
+  const choice = modes.find((item) => item.value === read(mode)) ?? modes[0]
+  const off = choice.value === 'off'
+  const checked = read(confirmed)
+  const request = saving() && read(showRequest) ? setupRequest(choice.value) : null
   return (
-    <Select
-      label="Coaching style"
-      value={read(mode)}
-      options={modes}
-      onChange={(value) => {
-        if (modes.some((m) => m.value === value)) {
-          set(mode, value)
-          remember()
-        }
-      }}
-    />
+    <Collapsible
+      title="Coaching mode"
+      description={choice.label}
+      onChange={() => set(showRequest, false)}
+    >
+      <Stack gap="sm">
+        <Select
+          label="Coaching style"
+          value={choice.value}
+          options={modes.map(({ value, label }) => ({ value, label }))}
+          onChange={(value) => {
+            if (value !== read(mode) && modes.some((m) => m.value === value)) {
+              set(mode, value)
+              set(showRequest, false)
+              set(confirmed, false)
+              remember()
+            }
+          }}
+        />
+        <Text>{off ? choice.example : `Example: “${choice.example}”`}</Text>
+        {!saving() ? (
+          <Text muted>
+            Temporary sidebar choice. Return to autosave in this workspace to set up Codex.
+          </Text>
+        ) : (
+          <>
+            <Text weight="medium">
+              {checked
+                ? `You confirmed in a new chat: ${choice.label}`
+                : 'Sidebar choice only · Codex not checked'}
+            </Text>
+            {!checked && (
+              <Text>
+                {off
+                  ? 'To stop coaching in new Codex chats too, remove the Guide’s instruction from this project.'
+                  : 'Set up once for new Codex chats in this project folder. Changing this menu alone won’t update chats.'}
+              </Text>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={() => set(showRequest, !read(showRequest))}
+            >
+              {request ? 'Hide request' : off ? 'Review removal request' : 'Review Codex setup'}
+            </Button>
+            {request && (
+              <>
+                <Text>
+                  1. Open Codex in this project. This asks for a preview of a change to AGENTS.md,
+                  the project instructions. Only approve it if you want that edit.
+                </Text>
+                <Text>
+                  2. Select all the text below and drag it into the empty chat box. Review before
+                  sending. Never use a terminal.
+                </Text>
+                <Textarea key={choice.value} label="One-time request" rows={7} value={request} />
+                <Text>
+                  3. Check the proposed change. If you approve it and Codex applies it, ask in a new
+                  chat here:
+                </Text>
+                <Text weight="medium">{probe}</Text>
+                <Text>
+                  Only confirm if it answers “{off ? 'none' : choice.label}”. I can’t read the
+                  reply.
+                </Text>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onPress={() => {
+                    set(confirmed, true)
+                    set(showRequest, false)
+                    remember()
+                  }}
+                >
+                  I checked a new chat
+                </Button>
+                <Collapsible title="It didn’t match">
+                  <Text>
+                    Check the folder, then start a new chat, not a resumed one. Ask Codex whether
+                    other project instructions take priority. Don’t replace them.
+                  </Text>
+                </Collapsible>
+              </>
+            )}
+            {checked && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  set(confirmed, false)
+                  remember()
+                }}
+              >
+                Forget my confirmation
+              </Button>
+            )}
+          </>
+        )}
+      </Stack>
+    </Collapsible>
   )
 }
 const styles = [
-  {
-    value: 'simple',
-    label: 'Explain like I’m 8',
-    prompt: 'Use everyday words. Give me one small step, then wait for my answer.'
-  },
-  {
-    value: 'builder',
-    label: 'Builder',
-    prompt: 'Teach me one coding term and explain what changes for a customer.'
-  },
-  {
-    value: 'advanced',
-    label: 'Advanced',
-    prompt: 'Explain trade-offs, edge cases and verification gaps concisely.'
-  }
+  { value: 'simple', label: 'Explain like I’m 8' },
+  { value: 'builder', label: 'Builder' },
+  { value: 'advanced', label: 'Advanced' }
 ]
 export function teachingStyle() {
-  const style = styles.find((s) => s.value === read(level))?.prompt ?? styles[0].prompt
+  const style = modes.find((s) => s.value === read(mode))?.rule ?? ''
   return read(team) === 'two'
     ? `${style} End with a short, nonprivate summary and a question for a second reviewer.`
     : `${style} Keep the plan in this chat. List what is done, what is next and what needs my decision.`
@@ -154,8 +242,8 @@ export function Coach() {
           {current === lessons.length - 1 ? 'Start again' : 'Next step'}
         </Button>
         <Text muted size="xs">
-          Choose the next lesson when ready. Your explanation style also applies to new goal
-          messages. No model is switched or contacted.
+          This style is for practice. New goal messages follow Coaching mode in Live Mentor. No
+          model is switched or contacted.
         </Text>
         <Collapsible title="What do these words mean?">
           <Text>

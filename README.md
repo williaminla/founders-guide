@@ -6,13 +6,23 @@
 
 Open a project in Orca Desktop and choose the **book** in the right sidebar. **Live Mentor** shows what Orca last reported, one recommended step and a button to get started. Try asking **“What’s happening?”** or **“What should I do next?”**
 
-- **Why this step?** See what came from Orca and what came from your Build Board. Choose a coaching style: **Explain like I’m 8**, **Teach me** or **Just tell me what to do**. The choice follows your workspace saving preference.
+- **Coaching mode** lets you choose how much help you want. See [Set up new Codex chats](#set-up-new-codex-chats) to use that choice beyond the sidebar. **Why this step?** shows what came from Orca and what came from your Build Board.
 - **Walk me through it** gives an example and a way to check the result. A waiting chat comes first, then a failed check you can address. Otherwise, look for decisions, work to test or an unfinished step with its prerequisites met. A chat marked done does not verify a task.
 - **What updates automatically?** While the panel is open, the Guide checks the selected workspace again when Orca reports a change. The time beside Live Mentor is the last check, not when work started. A change like **working → waiting** requires the same identifiable session and increasing status times. If updates are missing, check the original chat before repeating work.
 - **What stays private?** The Guide uses local rules, not an AI service. It cannot see your screen, read chat messages or check your code. It never sends anything, runs a command or approves work. Status updates do not overwrite drafts in the same project. Changing projects or losing access clears temporary drafts.
 
 - **Already have a task?** Choose **Continue building**, **Work through this decision** or **Test this step** on the suggested task. You can change the selection. Describe what success looks like, review the plan, then try the preview and record the results. This updates your board, not your code. A chat that needs a reply takes priority.
 - **Starting fresh?** In **Ask Founder’s Guide**, type a goal like “Make signup easier on a phone” and choose **Help me with this**. To keep it, expand **Save a next step**, enter a short title or choose **Use my goal as the title** for goals up to 60 characters. Check the title before choosing **Add to Build Board**. Only that title becomes a task. Saving requires a workspace with autosave.
+
+### Set up new Codex chats
+
+1. Open **Live Mentor → Coaching mode** in your project. Choose **Build with me** for decisions and checks, **Teach me** for short lessons, **Explain like I’m 8** for one simple step or **Build for me** for concise results. The example changes immediately. Autosave remembers your sidebar preference here.
+2. To use it in chat too, choose **Review Codex setup**. Review the one-time request, select all its text and drag it into an empty **Codex chat** in this same project folder. Check the destination and send it yourself. The request asks Codex to preview one marked section in the project's `AGENTS.md` and wait for explicit permission before editing. Review the proposal and approve separately only if you want it. Do not share or commit personal preferences by mistake.
+3. After Codex confirms the edit, open **New Tab (+) → menu next to Codex → Launch chat** in the same folder. Ask **“What coaching mode does this project specify? Reply with its name or none. Don’t use tools.”** If it matches, select **I checked a new chat**. That records your observation, not an automatic file check.
+
+You don't need a special command in subsequent chats. [Codex reads project instructions at startup](https://developers.openai.com/codex/guides/agents-md/). Existing chats, separate working copies, bots and other providers may not use them. Overrides, nested instructions and size limits can change the result. If the check fails, confirm the folder and ask Codex to explain the conflict without editing anything.
+
+**Change or stop:** Pick a different style or **Off** and review the corresponding request. Send it once in that folder and review the proposal before approving. Off requests removal of only the marked block, leaving the file. Check again in a fresh chat. Clearing sidebar data, private sessions, uninstalling or forgetting a confirmation do not change project instructions. The Guide never edits your project or sends messages.
 
 ### Coach me on a feature
 
@@ -143,7 +153,7 @@ Agree on a tester and an expected result, such as “One signup sends exactly on
 
 ## Start with one model
 
-Open **Walk me through Orca**. Start with **Explain like I’m 8**, **Builder** or **Advanced**. Practice on a signup form: pick a workspace, plan a change, assign one job per chat and check the result. The explanation level shapes the lessons and the messages below, not Orca’s own interface.
+Open **Walk me through Orca**. Start with **Explain like I’m 8**, **Builder** or **Advanced**. Practice on a signup form: pick a workspace, plan a change, assign one job per chat and check the result. This explanation level affects practice only. New goal messages below follow **Live Mentor → Coaching mode**.
 
 **One model** is the default. New messages ask for a running list of completed work, next steps and decisions. If you have a second model, **Two models** asks for a review handoff instead. These are instructions you can edit before copying. The Guide does not inspect subscriptions or send anything.
 
@@ -174,7 +184,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.9.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.9.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v2.0.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v2.0.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. The sidebar works without a model. Chat coaching uses your existing Codex access.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

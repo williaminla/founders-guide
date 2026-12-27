@@ -21,6 +21,10 @@ export function Privacy({ resume }: { resume: (clear?: boolean) => void }) {
             Private sessions start blank. Returning to autosave discards private work and restores
             your saved list. Never enter passwords or sensitive details.
           </Text>
+          <Text>
+            Clearing the Guide won’t remove coaching from Codex. Use Coaching mode → Off and review
+            the removal request first.
+          </Text>
           <Button
             size="sm"
             variant="outline"

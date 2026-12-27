@@ -68,7 +68,8 @@ function focusKey(context: Context): string | null {
 
 export function observe(
   ctx: PanelContext,
-  publish: (snapshot: Snapshot, changed?: boolean) => void
+  publish: (snapshot: Snapshot, changed?: boolean, match?: { id: number; slot: number }) => void,
+  target: () => { id: number; title: string } | undefined
 ) {
   let lastFocus: string | null = null
   let mountedFocus: string | null = null
@@ -162,6 +163,16 @@ export function observe(
       })
       slots = currentSlots
       previous = latest
+      // Compare only on request. Raw dispatch titles never leave this read.
+      const wanted = !changed && target()
+      let match
+      if (wanted) {
+        const matches = reports.filter((_, i) => result.agents[i].task?.title === wanted.title)
+        const only = matches[0]
+        if (matches.length === 1 && only.slot && only.status !== 'unknown' && only.since) {
+          match = { id: wanted.id, slot: only.slot }
+        }
+      }
       publish(
         {
           kind: 'ready',
@@ -170,7 +181,8 @@ export function observe(
           agents: reports,
           checked
         },
-        changed
+        changed,
+        match
       )
     } catch (error) {
       if (!current()) {
@@ -201,5 +213,5 @@ export function observe(
     on('agent.status.changed', () => void refresh())
   )
   void refresh()
-  return () => void refresh(true)
+  return (clear = true) => void refresh(clear)
 }

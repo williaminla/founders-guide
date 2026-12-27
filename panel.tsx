@@ -28,7 +28,8 @@ import { observe, type Snapshot } from './orca-status'
 import { Coach, teachingStyle, resumeCoach } from './coach'
 import { available } from './workspace-save'
 import { Privacy } from './privacy'
-import { DailyBriefing, items, TaskBoard, resetBoard, syncBoard } from './task-board'
+import { DailyBriefing, items, TaskBoard, resetBoard } from './task-board'
+import { matchTarget, shownCheck, syncFocus } from './mentor-focus'
 import { BuildTogether, projectGoal, resetNotes } from './build-together'
 
 const snapshot = atom<Snapshot>({ kind: 'loading' })
@@ -36,7 +37,7 @@ const full = atom(false)
 const choice = atom('')
 const draft = atom<string | null>(null)
 const names = atom<Record<number, string>>({})
-let refresh: () => void
+let refresh: (clear?: boolean) => void
 function resume(clear = false) {
   clearAsk()
   moveTour()
@@ -53,27 +54,21 @@ function resume(clear = false) {
 }
 
 export function setup(ctx: PanelContext) {
-  refresh = observe(ctx, (value, changed) => {
-    if (value.kind === 'ready' && !changed && read(available) === value.canSave) {
-      syncBoard(value.agents)
-      const previous = read(names)
-      const kept: Record<number, string> = {}
-      for (const { slot } of value.agents) {
-        if (slot && previous[slot]) {
-          kept[slot] = previous[slot]
-        }
+  refresh = observe(
+    ctx,
+    (value, changed, match) => {
+      if (value.kind === 'ready' && !changed && read(available) === value.canSave) {
+        const current = syncFocus(read(items), value.agents, read(names), match)
+        set(items, current.tasks)
+        set(names, current.names)
+      } else if (value.kind !== 'loading' || changed) {
+        set(available, value.kind === 'ready' && value.canSave)
+        resume()
       }
-      set(names, kept)
-    } else if (value.kind !== 'loading' || changed) {
-      set(available, value.kind === 'ready' && value.canSave)
-      resume()
-    }
-    if (changed || (value.kind !== 'ready' && value.kind !== 'loading')) {
-      set(choice, '')
-      set(draft, null)
-    }
-    set(snapshot, value)
-  })
+      set(snapshot, value)
+    },
+    () => matchTarget(read(items))
+  )
 }
 
 const unavailable = {
@@ -318,6 +313,11 @@ export default function Panel() {
     return <PracticeTour />
   }
   const expanded = read(full)
+  const live = { checked: view.checked, map: () => set(full, true), compare: () => refresh(false) }
+  function toggleView() {
+    set(shownCheck, 0)
+    set(full, !expanded)
+  }
   return (
     <Stack gap="md">
       <Row justify="between" align="center">
@@ -338,7 +338,7 @@ export default function Panel() {
             workspace={view.workspace}
             reports={view.agents}
             names={read(names)}
-            live={{ checked: view.checked, map: () => set(full, true) }}
+            live={live}
           />
           {!asking() && (
             <Collapsible title="Optional: work with a team">
@@ -350,7 +350,7 @@ export default function Panel() {
           )}
         </Stack>
       )}
-      <Button variant="outline" size="sm" onPress={() => set(full, !expanded)}>
+      <Button variant="outline" size="sm" onPress={toggleView}>
         {expanded ? 'Back to simple view' : 'Show full Guide'}
       </Button>
       {expanded && (

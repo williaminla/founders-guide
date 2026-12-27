@@ -1,8 +1,21 @@
-import { Box, Button, Collapsible, Heading, read, RelativeTime, Row, Stack, Text } from 'orca'
-import { type brief, needsInput } from './briefing'
+import {
+  Box,
+  Button,
+  Collapsible,
+  Heading,
+  read,
+  RelativeTime,
+  Row,
+  Select,
+  set,
+  Stack,
+  Text
+} from 'orca'
+import { brief, needsInput } from './briefing'
 import { lesson, selectedTask } from './mentor-step'
 import { MentorStyle, mentorStyle } from './coach'
 import { items } from './task-board'
+import { mentorFocus, focusOn, shownCheck, confirmed, ChatMatch } from './mentor-focus'
 
 type Summary = ReturnType<typeof brief>
 
@@ -123,6 +136,7 @@ export function BuildMentor({
   open,
   draft,
   map,
+  compare,
   example
 }: {
   status: Summary
@@ -131,16 +145,28 @@ export function BuildMentor({
   open: (id: number) => void
   draft: (kind: 'waiting' | 'review' | 'resume') => void
   map: () => void
+  compare: () => void
   example: (goal: string) => void
 }) {
-  const tasks = read(items)
-  const task = selectedTask(status, tasks)
-  const tip = lesson(status, task, tasks)
+  const link = read(confirmed)
+  const tasks = read(items).map((t) =>
+    link && link.id === t.id && !t.slot ? { ...t, slot: link.slot } : t
+  )
+  const choices = tasks.filter((t) => t.stage !== 'done')
+  const focus = choices.find((t) => t.id === read(mentorFocus))
+  const task = selectedTask(status, tasks, focus)
+  const needsReply = status.agents.some(needsInput)
+  const linkedAgent =
+    task?.slot && choices.filter((t) => t.slot === task.slot).length <= 1
+      ? status.agents.find((a) => a.slot === task.slot)
+      : undefined
+  const scoped = focus && !needsReply ? brief(linkedAgent ? [linkedAgent] : []) : status
+  const tip = lesson(scoped, task, tasks, focus)
   const style = mentorStyle()
-  const agent = status.agents[0]
+  const agent = scoped.agents[0]
   const waiting = agent && needsInput(agent)
   const sameProvider = agent && status.agents.filter((a) => a.name === agent.name).length > 1
-  const linked = agent?.slot && tasks.filter((t) => t.slot === agent.slot && t.stage !== 'done')
+  const linked = agent?.slot && choices.filter((t) => t.slot === agent.slot)
   const linkedTitle = linked && linked.length === 1 ? linked[0].title : null
   const empty = !agent && !tasks.length
   const source = tip.board || (!agent && !empty) ? 'Build Board' : 'Orca'
@@ -186,12 +212,14 @@ export function BuildMentor({
     <Stack gap="sm">
       {!tip.board && status.agents.length > 0 && (
         <Text muted size="xs">
-          {status.limit}
+          {scoped.limit}
         </Text>
       )}
       {style !== 'teach' && <Text>{tip.why}</Text>}
       <Text weight="medium">{tip.tryIt}</Text>
-      {tip.hasCheck && <Text>Your saved check is on the Build Board under Pick up later.</Text>}
+      {!focus && tip.hasCheck && (
+        <Text>Your saved check is on the Build Board under Pick up later.</Text>
+      )}
       <Text>{tip.check}</Text>
       {empty && (
         <Button size="sm" variant="outline" onPress={() => example(goal)}>
@@ -217,7 +245,7 @@ export function BuildMentor({
       <Collapsible title="Teach me in my chat">
         <Text>Use the App Rail to return to your project. Ask in the original chat yourself:</Text>
         <Text>
-          {status.question ?? 'What is the smallest result I can check here?'} Show one example from
+          {scoped.question ?? 'What is the smallest result I can check here?'} Show one example from
           this work and explain why. Don’t make changes.
         </Text>
       </Collapsible>
@@ -231,20 +259,46 @@ export function BuildMentor({
           Checked <RelativeTime at={checked} />
         </Text>
       </Row>
+      {choices.length > 0 && (
+        <Select
+          label="Coach me on"
+          value={String(focus?.id ?? 0)}
+          options={[
+            { label: 'Suggest for me', value: '0' },
+            ...choices.map((t) => ({ label: t.title, value: String(t.id) }))
+          ]}
+          onChange={(v) => focusOn(Number(v))}
+        />
+      )}
       <Box background="muted" radius="md" padding="sm" gap="sm">
         <Text size="xs" muted>
           {source}
           {agent && (tip.board || agent.previous || status.agents.length > 1)
             ? ` · ${agent.name}: ${agent.previous ? `${states[agent.previous]} → ` : ''}${states[agent.status]}`
             : ''}
-          {!agent ? ' · No agent updates yet' : ''}
+          {!agent && !focus ? ' · No agent updates yet' : ''}
         </Text>
+        {task && focus && task.id !== focus.id && (
+          <Text>{`Before “${focus.title}”, finish this step:`}</Text>
+        )}
         <Heading level={2}>{headline}</Heading>
         {waiting && linkedTitle && <Text>{`You linked this chat to “${linkedTitle}”.`}</Text>}
         {sameProvider && !linkedTitle && !tip.board && (
           <Text>More than one {agent.name} chat. Match the status in Orca first.</Text>
         )}
         <Text>{style === 'brief' ? tip.short : (tip.next ?? tip.step)}</Text>
+        {focus && task?.nextCheck?.trim() && (
+          <>
+            {read(shownCheck) === task.id && <Text>{task.nextCheck}</Text>}
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => set(shownCheck, read(shownCheck) === task.id ? 0 : task.id)}
+            >
+              {read(shownCheck) === task.id ? 'Hide my check' : 'Show my check'}
+            </Button>
+          </>
+        )}
         {style === 'teach' && <Text>{tip.why}</Text>}
         {style === 'simple' && agent?.status === 'done' && !tip.board && (
           <Text>“Done” means the chat finished, not that the change works.</Text>
@@ -252,7 +306,13 @@ export function BuildMentor({
         <Button variant="solid" icon="next" onPress={act}>
           {label}
         </Button>
+        {focus && label === 'Continue building' && (
+          <Text muted size="xs">
+            Shows your next step here. This won’t send a message or start work in chat.
+          </Text>
+        )}
       </Box>
+      {focus && <ChatMatch focus={focus} status={status} compare={compare} />}
       <Collapsible title="Why this step?">
         <Stack gap="sm">
           {style !== 'teach' && <Text>{tip.why}</Text>}
@@ -269,9 +329,13 @@ export function BuildMentor({
               )}
             </Text>
           ) : (
-            <Text>No status to check. Work may still be running.</Text>
+            <Text>
+              {focus
+                ? 'No single chat linked to this step. I’m using your board.'
+                : 'No status to check. Work may still be running.'}
+            </Text>
           )}
-          {task && (
+          {task && (!focus || agent) && (
             <Text>
               {task.slot && task.slot === agent?.slot
                 ? 'You linked this task to this chat. The link doesn’t verify the result.'

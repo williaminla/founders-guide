@@ -16,6 +16,7 @@ import { brief, focusTask, needsInput, type Report } from './briefing'
 import { ChatStart, DraftTransfer, ChatFind, sensitive } from './draft-transfer'
 import { BuildMentor, MergeCheck, RetestHelp } from './build-mentor'
 import { append, editDetails, items, update } from './task-board'
+import { mentorFocus, shownCheck } from './mentor-focus'
 import { BuildWithMe, chooseBuild } from './build-with-me'
 import { failed, saving } from './workspace-save'
 import { chatLabels, match, prompts, type Goal, type Answer } from './mentor-prompts'
@@ -42,12 +43,14 @@ function resetAnswer() {
   set(outcome, null)
 }
 export function clearAsk() {
+  set(shownCheck, 0)
   set(building, false)
   set(goal, '')
   resetAnswer()
 }
 
 function choose(id: Answer, text = read(goal).trim()) {
+  set(shownCheck, 0)
   resetAnswer()
   if (Object.hasOwn(prompts, id)) {
     if (sensitive.test(text)) {
@@ -190,7 +193,7 @@ export function AskGuide({
   workspace?: string
   reports: Report[]
   names: Record<number, string>
-  live?: { checked: number; map: () => void }
+  live?: { checked: number; map: () => void; compare: () => void }
 }) {
   const status = brief(reports)
   const first = status.agents[0]
@@ -217,6 +220,17 @@ export function AskGuide({
     }
     set(goal, text)
     const intent = match(text)
+    if (
+      live &&
+      read(mentorFocus) &&
+      intent === 'resume' &&
+      /^(?:please )?(?:keep building|continue(?: building| where I left off)?|resume|pick up where (?:I|we) left off)[.!?]*$/i.test(
+        text
+      )
+    ) {
+      choose('next')
+      return
+    }
     const lookup = /^(where|find|which|locate)\b/i.test(text) && labels(text).length
     choose(lookup ? 'find' : intent === 'resume' ? continuing : intent, text)
   }
@@ -256,6 +270,7 @@ export function AskGuide({
           expanded={result === 'next'}
           checked={live.checked}
           map={live.map}
+          compare={live.compare}
           open={startTask}
           draft={(kind) => choose(kind, '')}
           example={(text) => {
@@ -277,6 +292,7 @@ export function AskGuide({
             rows={2}
             maxLength={480}
             onChange={(v) => {
+              set(shownCheck, 0)
               set(goal, v.slice(0, 480))
               resetAnswer()
             }}

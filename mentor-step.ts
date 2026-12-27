@@ -1,13 +1,29 @@
-import { type brief, failedCheck, focusTask, needsInput } from './briefing'
-import type { SavedTask } from './feature-records'
+import { type brief, failedCheck, focusTask, needsInput, prerequisite } from './briefing'
+import { passed, type SavedTask } from './feature-records'
 
 type Summary = ReturnType<typeof brief>
 type Task = SavedTask & { id: number; slot?: number }
 
-export function selectedTask(status: Summary, tasks: Task[]) {
+export function selectedTask(status: Summary, tasks: Task[], focus?: Task) {
   const first = status.agents[0]
   if (first && needsInput(first)) {
     return undefined
+  }
+  if (focus) {
+    const visited = new Set<number>()
+    let current = focus
+    while (current.requires) {
+      const prior = prerequisite(tasks, current)
+      if (!prior || visited.has(prior.id)) {
+        return undefined
+      }
+      if (prior.stage === 'done') {
+        break
+      }
+      visited.add(current.id)
+      current = prior
+    }
+    return current
   }
   const task = focusTask(tasks)
   if (task && failedCheck(task)) {
@@ -18,7 +34,7 @@ export function selectedTask(status: Summary, tasks: Task[]) {
   }
   return task
 }
-export function lesson(status: Summary, task: Task | undefined, tasks: Task[]) {
+export function lesson(status: Summary, task: Task | undefined, tasks: Task[], focus?: Task) {
   const agent = status.agents[0]
   if (agent && needsInput(agent)) {
     return {
@@ -28,6 +44,17 @@ export function lesson(status: Summary, task: Task | undefined, tasks: Task[]) {
       tryIt: 'Can you name what would change and who would notice?',
       check:
         'If not, ask “What would happen if I said yes? Could we undo it?” Hold off until you know.'
+    }
+  }
+  if (focus && !task) {
+    return {
+      board: true,
+      step: `“${focus.title}” has a missing step or a loop.`,
+      next: 'Open Product Map and check what needs to happen first.',
+      short: 'Check the links in Product Map.',
+      why: 'The steps don’t lead back to a starting point.',
+      tryIt: 'Trace each link back to the step before it.',
+      check: 'Look for a missing task or a link that takes you back to the same task.'
     }
   }
   if (task && failedCheck(task)) {
@@ -46,7 +73,7 @@ export function lesson(status: Summary, task: Task | undefined, tasks: Task[]) {
       test: true
     }
   }
-  if (agent?.status === 'unknown') {
+  if (agent?.status === 'unknown' && !focus) {
     return {
       short: 'Check the original chat before retrying.',
       step: status.next,
@@ -68,6 +95,45 @@ export function lesson(status: Summary, task: Task | undefined, tasks: Task[]) {
   }
   if (task?.stage === 'review' || (!task && agent?.status === 'done')) {
     const review = task?.stage === 'review' ? task : undefined
+    if (focus && review) {
+      const step = `Ready to test: “${review.title}”`
+      if (!review.nextCheck?.trim()) {
+        return {
+          board: true,
+          step,
+          short: 'Write down what should happen first.',
+          next: 'Under “How will I test this?”, name one action and the result you expect.',
+          why: 'It’s easier to spot a problem when you know what to look for.',
+          tryIt: 'For example: “When I reopen a saved draft, my last edit should still be there.”',
+          check: 'Could someone else follow your steps and tell whether it worked?'
+        }
+      }
+      if (review.checks && passed(review.checks)) {
+        return {
+          board: true,
+          step: `Review your results for “${review.title}”`,
+          short: 'Confirm only if you tested this version.',
+          next: 'If you tested this version and it worked, choose “I tested it and it works”.',
+          why: 'Recording results doesn’t mark this task verified. You decide when it’s ready.',
+          tryIt:
+            review.checks.mistake === 'skip'
+              ? 'You marked the mistake check “Not applicable”. Does that still fit?'
+              : 'You recorded both checks as passing. Were they for the latest preview?',
+          check: 'If the preview changed, repeat the checks before confirming.'
+        }
+      }
+      if (review.checks?.main === 'pass') {
+        return {
+          board: true,
+          step,
+          short: 'Try one common mistake.',
+          next: 'You marked the main check as working. Now try one common mistake.',
+          why: 'People need a way to recover when they miss a step.',
+          tryIt: 'In the preview, try leaving a required field blank. Can you tell what to fix?',
+          check: 'Record what happened under “One common mistake”.'
+        }
+      }
+    }
     return {
       board: !!review,
       step: review
@@ -96,12 +162,41 @@ export function lesson(status: Summary, task: Task | undefined, tasks: Task[]) {
       check: 'If you end up where you started, check which link is unnecessary.'
     }
   }
-  if (
-    task?.stage === 'active' &&
-    task.slot &&
-    tasks.filter((t) => t.slot === task.slot && t.stage !== 'done').length === 1 &&
-    status.agents.some((a) => a.slot === task.slot && a.status === 'working')
-  ) {
+  const linked =
+    focus &&
+    task?.slot &&
+    tasks.every((t) => t.id === task.id || t.slot !== task.slot || t.stage === 'done')
+      ? status.agents.find((a) => a.slot === task.slot)
+      : undefined
+  if (task && linked?.status === 'done') {
+    return {
+      board: true,
+      step: `The chat you linked to “${task.title}” reports done.`,
+      short: 'Check the result before verifying.',
+      next: 'Check the last reply for a preview of this task. If there is one, try it yourself.',
+      why: 'A chat can finish without solving the problem.',
+      tryIt: 'Use sample data and compare what happened with what you expected.',
+      check: 'If there’s no preview, ask the same chat how to test the change.'
+    }
+  }
+  const working = focus
+    ? linked?.status === 'working'
+    : task?.stage === 'active' &&
+      task.slot &&
+      tasks.filter((t) => t.slot === task.slot && t.stage !== 'done').length === 1 &&
+      status.agents.some((a) => a.slot === task.slot && a.status === 'working')
+  if (task && working) {
+    if (focus && task.nextCheck?.trim()) {
+      return {
+        board: true,
+        step: `The chat you linked to “${task.title}” is working.`,
+        short: 'Pick sample data for your saved check.',
+        next: 'While you wait, pick a sample to try with your saved check.',
+        why: 'Using the same example makes it easier to compare results after a change.',
+        tryIt: 'Choose a made-up example that looks like something a customer would enter.',
+        check: 'What should you see when you try it in the preview?'
+      }
+    }
     return {
       board: true,
       step: `The chat you linked to “${task.title}” is working.`,

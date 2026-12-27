@@ -14,6 +14,17 @@ Open a project in Orca Desktop and choose the **book** in the right sidebar. **L
 - **Already have a task?** Choose **Continue building**, **Work through this decision** or **Test this step** on the suggested task. You can change the selection. Describe what success looks like, review the plan, then try the preview and record the results. This updates your board, not your code. A chat that needs a reply takes priority.
 - **Starting fresh?** In **Ask Founder’s Guide**, type a goal like “Make signup easier on a phone” and choose **Help me with this**. To keep it, expand **Save a next step**, enter a short title or choose **Use my goal as the title** for goals up to 60 characters. Check the title before choosing **Add to Build Board**. Only that title becomes a task. Saving requires a workspace with autosave.
 
+### Coach me on a feature
+
+Choose an unfinished feature under **Coach me on**. Live Mentor follows that feature, even when another chat finishes. If checkout needs a working cart first, it takes you to the cart check. A request for your input still comes first. **Suggest for me** returns to automatic priorities.
+
+- **Show my check** reveals the test you wrote for the recommended step. If you already recorded a successful main check, the Guide can point you to the remaining mistake check. Only you can confirm the result.
+- **Find a matching chat → Compare task names** compares the feature name locally with assigned task names Orca reports. Many chats have no assigned task. A single exact match is a suggestion, not proof. Check the original chat before choosing **Link for now**. Chat numbers belong to the Guide, not Orca’s tab order.
+- **No match?** You can still follow the board. If Orca identifies chats, choose one yourself under **Show full Guide → Edit features**. That manual link takes precedence.
+- **Stop matching** or **Unlink chat** ends comparison. A temporary link goes away when the match is lost. Choosing another focus, changing workspaces or leaving the panel clears the temporary choice.
+
+Try **“Please keep building.”** in Ask with a feature selected. It returns you to that feature’s next step without drafting a new request.
+
 ### Is it ready to merge?
 
 Ask **“Is it ready to merge?”** The Guide highlights a failed or unfinished check on your board. **Open this task** returns to that feature. A passing test on your board does not prove the change can join the main version. The Guide can’t see which tasks are included, automated checks, approvals or conflicts.
@@ -163,7 +174,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.8.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.8.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.9.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.9.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 
@@ -184,6 +195,8 @@ See Orca’s [first session](https://orca.dev/docs/first-session), [supported ag
 - **Working:** the last reported state, not a progress estimate. An empty list, a failed read or lost contact is never proof that work stopped.
 
 The selected workspace is checked before and after each list read. Events trigger a new read, not an instruction or a source of user-facing text. The panel shows up to 50 agents. Multiple sessions of the same kind can share a label. Check the time and original conversation to identify them.
+
+Only after **Compare task names** does the Guide compare your chosen board title with an optional assigned task name from Orca. It compares locally on status refresh, uses the board’s own label for the suggestion, and never stores Orca’s task text or adds it to a draft. This does not search chat history or open tabs.
 
 ## Privacy and boundaries
 

@@ -32,6 +32,7 @@ import {
   revised,
   type SavedTask
 } from './feature-records'
+import { focusOn, forgetFocus, stopMatching } from './mentor-focus'
 export { stages }
 
 type Task = SavedTask & { id: number; slot?: number; owner?: string; area?: string }
@@ -45,7 +46,6 @@ export const tester = atom('unassigned')
 export const expected = atom('')
 export const preview = atom<string | null>(null)
 export const items = atom<Task[]>([])
-
 const saved = atom<SavedTask[]>('checklist', [], { persist: 'workspace' })
 let sequence = 0
 let featureSequence = 0
@@ -61,6 +61,7 @@ function record() {
   keep(history, recordDay(rows, dayKey(), read(history)))
 }
 export function resetBoard(clear = false) {
+  focusOn()
   resetMap()
   resetLaunch(clear)
   resetPlan(clear)
@@ -101,14 +102,6 @@ export function coordination(tasks: Task[]) {
     : ''
 }
 
-export function syncBoard(agents: Report[]) {
-  const slots = new Set(agents.map((a) => a.slot))
-  set(
-    items,
-    read(items).map((t) => (t.slot && !slots.has(t.slot) ? { ...t, slot: undefined } : t))
-  )
-}
-
 export function update(id: number, patch: Partial<Task>) {
   const task = read(items).find((t) => t.id === id)
   if (
@@ -121,10 +114,15 @@ export function update(id: number, patch: Partial<Task>) {
   set(preview, null)
   if (patch.stage) {
     resetReport(id, patch.stage)
-    if (patch.stage !== 'done') {
+    if (patch.stage === 'done') {
+      forgetFocus(id)
+    } else {
       patch.live = undefined
     }
     patch.verifiedDay = patch.stage === 'done' ? dayKey() : undefined
+  }
+  if ('slot' in patch) {
+    stopMatching()
   }
   revise(id, patch)
   if (patch.stage || 'live' in patch) {
@@ -391,6 +389,7 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                         resetTest()
                       }
                       resetReport(t.id)
+                      forgetFocus(t.id)
                       set(preview, null)
                       const remaining = read(items).filter((item) => item.id !== t.id)
                       set(items, remaining)

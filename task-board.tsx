@@ -120,7 +120,7 @@ export function update(id: number, patch: Partial<Task>) {
   }
   set(preview, null)
   if (patch.stage) {
-    resetReport(id)
+    resetReport(id, patch.stage)
     if (patch.stage !== 'done') {
       patch.live = undefined
     }
@@ -140,7 +140,7 @@ function revise(id: number, patch: Partial<Task>) {
 }
 export function editDetails(id: number, patch: Partial<SavedTask>) {
   if ('nextCheck' in patch) {
-    resetReport(id)
+    resetReport(id, 'check')
   }
   revise(id, patch)
   if ('nextCheck' in patch || 'requires' in patch) {
@@ -390,11 +390,10 @@ export function TaskBoard({ agents }: { agents: Report[] }) {
                       if (t.owner && tasks.filter((item) => item.owner).length === 1) {
                         resetTest()
                       }
+                      resetReport(t.id)
                       set(preview, null)
-                      set(
-                        items,
-                        read(items).filter((item) => item.id !== t.id)
-                      )
+                      const remaining = read(items).filter((item) => item.id !== t.id)
+                      set(items, remaining)
                       record()
                     }}
                   >

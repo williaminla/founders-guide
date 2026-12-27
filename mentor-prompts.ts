@@ -69,7 +69,16 @@ export const prompts = {
   }
 }
 export type Goal = keyof typeof prompts
-export type Answer = Goal | 'find' | 'where' | 'newChat' | 'next' | 'private' | 'terms' | 'merge'
+export type Answer =
+  | Goal
+  | 'find'
+  | 'where'
+  | 'newChat'
+  | 'next'
+  | 'private'
+  | 'terms'
+  | 'merge'
+  | 'retest'
 
 export function match(value: string): Answer {
   const q = value
@@ -110,6 +119,13 @@ export function match(value: string): Answer {
     )
   ) {
     return 'merge'
+  }
+  if (
+    /\b(?:re-?test|test (?:it |this )?again|(?:did|does) (?:the |that |this |my |our )?fix (?:actually |really )?work|is (?:it|this|that) (?:really |actually )?fixed|(?:check|test|verify|try) (?:the |that |this |my |our )?fix)\b/.test(
+      q
+    )
+  ) {
+    return 'retest'
   }
   if (
     /\b(?:tests?|checks?) (?:has |have |is |are )?(?:failed|failing|didnt pass)|\bfailed (?:the |a )?(?:tests?|checks?)\b/.test(

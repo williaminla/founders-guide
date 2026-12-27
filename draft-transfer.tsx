@@ -1,5 +1,8 @@
 import { Box, Button, Collapsible, Heading, Stack, Text, Textarea } from 'orca'
 
+export const sensitive =
+  /\b(?:sk-|ghp_|github_pat_|bearer\s|[a-z]:[\\/]|(?:password|token|api[_ -]?key)\s*[:=])|(?:^|\s)(?:~?\/|\\\\)\S+/i
+
 export function ChatStart() {
   return (
     <Stack gap="xs">
@@ -14,13 +17,20 @@ export function ChatStart() {
 
 type Props = {
   text: string
-  unsafe: boolean
+  label?: string
   locked: boolean
   lock: (value: boolean) => void
   edit: (value: string) => void
 }
 
-export function DraftTransfer({ text, unsafe, locked, lock, edit }: Props) {
+export function DraftTransfer({
+  text,
+  label = 'Message for your chat',
+  locked,
+  lock,
+  edit
+}: Props) {
+  const unsafe = sensitive.test(text)
   return (
     <Stack gap="sm">
       {locked ? (
@@ -37,7 +47,7 @@ export function DraftTransfer({ text, unsafe, locked, lock, edit }: Props) {
       )}
       <Textarea
         key={locked ? 'locked' : 'edit'}
-        label="Message for your chat"
+        label={label}
         rows={Math.min(10, Math.max(5, Math.ceil(text.length / 34) + 1))}
         value={text}
         maxLength={1200}

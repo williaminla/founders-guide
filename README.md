@@ -57,9 +57,13 @@ Open a workspace and select the book icon. Under **Build Board**, try **Plan a f
 
 1. **Ask for a plan.** Write one observable test. Review the suggested wording and copy it into your agent chat yourself. Mark Building when the plan makes sense.
 2. **Build one small change.** Check the chat before asking for work. If you need a decision, pause and use **Edit features → Pick up later**. Mark the feature ready when you have a preview.
-3. **Try it yourself.** Use sample data. Record your main result and how the app handles a common mistake. If it fails, expand **It didn’t work** to prepare an editable bug report. Review and copy it before changing checks or returning to Building. Results follow your board’s saving preference; report text is temporary and never sent or included in handoffs. Retest after a fix. Verification never publishes your app.
+3. **Try it yourself.** Use sample data. Record your main result and how the app handles a common mistake. If a check fails, expand **It didn’t work** to prepare an editable bug report. Review it before dragging it to an empty project chat. Changing a check clears unkept notes.
+
+**Returning to a fix?** Choose **Return to Building → Keep my report** to carry your draft or unfinished notes into **My earlier report**. It stays in memory for the same task while you fix and retest. You can also stay on the test or discard the report without clearing the failure. Clear the earlier report before starting a different one. Switching tasks or workspaces, verifying the task or reloading the Guide clears it. Only test results follow your board’s saving preference. The Guide never sends a report or publishes your app.
 
 The walkthrough uses the board’s saved stage and next check. Select a feature to resume it. Test wording appears in the planning example, so leave out sensitive information. The Guide doesn’t send it.
+
+**Did the fix actually work?** Ask that question in the Guide and choose a task with a failed check. When you have an updated preview, choose **Guide my retest**. Repeat the original steps with sample data, then try a common mistake. **Same problem** or **Different problem** keeps the task open. Only choose **Confirm both checks** if you saw both results yourself.
 
 ## Ready to Launch?
 
@@ -154,7 +158,7 @@ Drafts stay in memory. Don't include secrets, personal details or customer data.
 3. Confirm the name **Founder’s Guide** and review the two read permissions: workspace information and agent status. If it asks for anything else, stop. Install and enable it.
 4. Open a workspace and select the **book** in the right sidebar. Choose **Show full Guide → How do I open an agent?** for agent setup.
 
-Prefer a download? [Download v1.6.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.6.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
+Prefer a download? [Download v1.7.0 as a ZIP](https://github.com/williaminla/founders-guide/archive/refs/tags/v1.7.0.zip), extract it, then choose **From a folder…** and select the folder containing **orca-plugin.json**. No build or AI subscription is required for the Guide.
 
 Upgrading from 0.1.1? Orca identifies the new release as **williaminla.founders-guide**. Install it separately and disable the old **local.founders-guide** in Plugins if you see two books.
 

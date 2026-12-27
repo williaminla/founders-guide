@@ -4,6 +4,50 @@ import { items } from './task-board'
 
 type Summary = ReturnType<typeof brief>
 
+export function RetestHelp({
+  connected,
+  open
+}: {
+  connected: boolean
+  open: (id: number) => void
+}) {
+  if (!connected) {
+    return <Text>Open your project in Orca so I can show you which checks failed.</Text>
+  }
+  const failures = read(items).filter(
+    (t) =>
+      (t.stage === 'review' || t.stage === 'active') &&
+      (t.checks?.main === 'fail' || t.checks?.mistake === 'fail')
+  )
+  return (
+    <Box background="muted" radius="md" padding="sm" gap="sm">
+      <Heading level={2}>Check the fix yourself</Heading>
+      <Text>
+        I can’t see your preview. Repeat the steps that failed using sample data, then try one
+        mistake.
+      </Text>
+      {failures.length ? (
+        <>
+          <Text>Which task are you checking?</Text>
+          {failures.map((t) => (
+            <Button key={t.id} size="sm" variant="outline" onPress={() => open(t.id)}>
+              {t.title}
+            </Button>
+          ))}
+          <Text muted size="xs">
+            Open the updated preview, fill in your expected result and choose Guide my retest.
+          </Text>
+        </>
+      ) : (
+        <Text>
+          No failed check in Building or Ready to test. Compare what you see with what you expected
+          before marking a task verified.
+        </Text>
+      )}
+    </Box>
+  )
+}
+
 export function MergeCheck({
   connected,
   draft,

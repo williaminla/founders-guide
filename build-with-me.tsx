@@ -1,7 +1,7 @@
-import { atom, Box, Button, Collapsible, Input, read, Select, set, Stack, Text } from 'orca'
+import { atom, Box, Button, Collapsible, read, Select, set, Stack, Text, Textarea } from 'orca'
 import { focusTask, prerequisite } from './briefing'
 import type { SavedTask, Checks } from './feature-records'
-import { GuidedTest, resetReport } from './guided-test'
+import { EarlierReport, GuidedTest, retesting, selectReport } from './guided-test'
 import { Explain } from './builder-help'
 
 type Feature = SavedTask & { id: number }
@@ -17,7 +17,7 @@ type Props = {
 }
 const choice = atom(0)
 export function chooseBuild(id = 0) {
-  resetReport()
+  selectReport(id)
   set(choice, id)
 }
 
@@ -103,8 +103,9 @@ export function BuildWithMe({ tasks, update, edit, draft }: Props) {
           </>
         ) : (
           <>
-            <Input
+            <Textarea
               label="How will I test this?"
+              rows={3}
               value={task.nextCheck ?? ''}
               maxLength={160}
               placeholder="Add a task. Reopen the list. It appears once."
@@ -112,22 +113,31 @@ export function BuildWithMe({ tasks, update, edit, draft }: Props) {
             />
             {task.stage === 'review' ? (
               <>
-                <Text weight="semibold">3 of 3 · Try it yourself</Text>
-                <Text>
-                  Use a preview with sample data. Try your check above, then try one mistake, like
-                  leaving a required field blank.
-                </Text>
-                <Explain term="preview" />
-                {draft && (
-                  <Button size="sm" variant="outline" onPress={() => draft('review', task.title)}>
-                    Draft a test request
-                  </Button>
+                {!retesting(task.id) && (
+                  <>
+                    <Text weight="semibold">3 of 3 · Try it yourself</Text>
+                    <Text>
+                      Use a preview with sample data. Try your check above, then try one mistake,
+                      like leaving a required field blank.
+                    </Text>
+                    <Explain term="preview" />
+                    {draft && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onPress={() => draft('review', task.title)}
+                      >
+                        Draft a test request
+                      </Button>
+                    )}
+                  </>
                 )}
                 <GuidedTest task={task} save={(checks) => edit(task.id, { checks })} move={move} />
               </>
             ) : task.stage === 'active' ? (
               <>
                 <Text weight="semibold">2 of 3 · Build one small change</Text>
+                <EarlierReport task={task} />
                 <Text>
                   Check the original chat first. If work is already underway, wait for a preview.
                   Otherwise, review the plan before asking for this change.

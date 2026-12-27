@@ -241,3 +241,149 @@ test('no workspace or a done agent cannot certify a merge or supply private cont
     await view.unmount()
   }
 })
+
+const report = { label: 'Bug report for your chat' }
+const earlier = { label: 'My earlier report' }
+const leave = { text: 'Return to Building' }
+const keep = { text: 'Keep my report' }
+const retry = { text: 'I have a preview to test' }
+const main = { label: 'Your main check' }
+const confirmRetry = { text: 'I tested it and it works' }
+const reportData = /sample card vanished|edited by hand|opened sample card|expected a card/i
+
+async function failedReport() {
+  const view = await open([
+    { ...task, stage: 'review', nextCheck: 'private-check' },
+    { title: 'Share a card', stage: 'next' }
+  ])
+  const calls = view.host.calls.length
+  await view.press({ text: 'Test this step' })
+  await view.select(main, 'fail')
+  await view.toggle({ label: 'It didn’t work' })
+  const before = JSON.stringify(view.persisted)
+  await view.type({ label: 'What did you do?' }, 'Opened sample card')
+  await view.type({ label: 'What did you expect?' }, 'Expected a card')
+  await view.type({ label: 'What happened instead?' }, 'Sample card vanished')
+  await view.press({ type: 'Button', text: 'Prepare bug report' })
+  const message = String(view.find(report)?.props.value)
+  assert.match(message, /Actual: Sample card vanished/)
+  assert.equal(message.includes('private-'), false)
+  const edited = `${message}\nEdited by hand`
+  await view.type(report, edited, { replace: true })
+  await view.press(leave)
+  assert.ok(view.find(keep))
+  assert.equal(view.find(retry), null)
+  assert.equal(JSON.stringify(view.persisted), before)
+  return { view, calls, edited }
+}
+
+async function expectEarlier(view: TestPanel, text: string) {
+  assert.ok(view.find(earlier))
+  if (!view.find(report)) {
+    await view.toggle(earlier)
+  }
+  assert.equal(view.find(report)?.props.value, text)
+  assert.equal(reportData.test(JSON.stringify(view.persisted)), false)
+}
+
+test('keep an unsent report through a retry until the same task is verified', async () => {
+  const { view, calls, edited } = await failedReport()
+  const selected = view.find(feature)?.props.value
+  await view.press(keep)
+  await expectEarlier(view, edited)
+  assert.equal(view.find(feature)?.props.value, selected)
+  await view.press(retry)
+  assert.equal(view.find(main)?.props.value, 'fail')
+  await view.select(main, 'pass')
+  assert.ok(view.find(confirmRetry)?.disabled)
+  await expectEarlier(view, edited)
+  await view.select({ label: 'One common mistake' }, 'pass')
+  await expectEarlier(view, edited)
+  await view.press(confirmRetry)
+  assert.ok(view.find({ text: 'You verified “Save a card”.' }))
+  await view.press({ text: 'Reopen for testing' })
+  assert.equal(view.find(earlier), null)
+  assert.equal(reportData.test(JSON.stringify(view.tree())), false)
+  assert.equal(reportData.test(JSON.stringify(view.persisted)), false)
+  assert.equal(view.host.calls.length, calls)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('staying preserves the edited report; explicit discard removes it but not the failing check', async () => {
+  const { view, calls, edited } = await failedReport()
+  await view.press({ text: 'Stay here' })
+  assert.equal(view.find(keep), null)
+  assert.equal(view.find(report)?.props.value, edited)
+  assert.equal(view.find(main)?.props.value, 'fail')
+  await view.press(leave)
+  await view.press({ text: 'Discard and return to Building' })
+  assert.equal(view.find(earlier), null)
+  await view.press(retry)
+  assert.equal(view.find(main)?.props.value, 'fail')
+  if (!view.find({ label: 'What did you do?' })) {
+    await view.toggle({ label: 'It didn’t work' })
+  }
+  assert.equal(view.find({ label: 'What did you do?' })?.props.value, '')
+  assert.equal(view.find(report), null)
+  assert.equal(reportData.test(JSON.stringify(view.persisted)), false)
+  assert.equal(view.host.calls.length, calls)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('a kept report cannot follow a feature or workspace switch, even on return', async () => {
+  for (const switchWorkspace of [false, true]) {
+    const { view, calls, edited } = await failedReport()
+    await view.press(keep)
+    await expectEarlier(view, edited)
+    assert.equal(view.host.calls.length, calls)
+    if (switchWorkspace) {
+      for (const context of [{ ...workspace, workspaceId: 'folder:second' }, workspace]) {
+        view.host.respond('workspace.readContext', context)
+        await view.emit('workspace.changed', { context })
+        assert.equal(reportData.test(JSON.stringify(view.tree())), false)
+      }
+      await view.press({ text: 'Continue building' })
+    } else {
+      const options = view.find(feature)?.props.options as { value: string }[]
+      await view.select(feature, options[1].value)
+      assert.equal(view.find(earlier), null)
+      assert.equal(reportData.test(JSON.stringify(view.tree())), false)
+      await view.select(feature, options[0].value)
+      assert.equal(view.host.calls.length, calls)
+    }
+    assert.ok(view.find(retry))
+    assert.equal(view.find(earlier), null)
+    assert.equal(reportData.test(JSON.stringify(view.persisted)), false)
+    assert.equal(reportData.test(JSON.stringify(view.host.calls)), false)
+    assert.deepEqual(view.errors, [])
+    await view.unmount()
+  }
+})
+
+test('a partial report can be finished or cleared during the fix', async () => {
+  const view = await open([{ ...task, stage: 'review', nextCheck: 'private-check' }])
+  const calls = view.host.calls.length
+  const steps = { label: 'What did you do?' }
+  const prepare = { type: 'Button' as const, text: 'Prepare bug report' }
+  await view.press({ text: 'Test this step' })
+  await view.select(main, 'fail')
+  await view.toggle({ label: 'It didn’t work' })
+  await view.type(steps, 'Opened sample card')
+  await view.press(leave)
+  await view.press(keep)
+  await view.toggle(earlier)
+  assert.equal(view.find(steps)?.props.value, 'Opened sample card')
+  assert.ok(view.find(prepare)?.disabled)
+  await view.type({ label: 'What did you expect?' }, 'Expected a card')
+  await view.type({ label: 'What happened instead?' }, 'Sample card vanished')
+  await view.press(prepare)
+  assert.match(String(view.find(report)?.props.value), /Steps: Opened sample card/)
+  await view.press({ text: 'Clear report' })
+  assert.equal(view.find(earlier), null)
+  assert.equal(reportData.test(JSON.stringify(view.persisted)), false)
+  assert.equal(view.host.calls.length, calls)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})

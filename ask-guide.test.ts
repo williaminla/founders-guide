@@ -29,6 +29,56 @@ function open(selected = true) {
     })
   })
 }
+test('Ask offers a choice of failed tasks, never guesses which fix worked', async () => {
+  const v = await mount(panel, {
+    host: mockHost({
+      results: { 'workspace.readContext': workspace, 'agents.list': { agents: [] } }
+    }),
+    persisted: {
+      workspace: {
+        checklist: [
+          { title: 'Signup', stage: 'active', checks: { main: 'fail', mistake: 'pending' } },
+          {
+            title: 'Welcome email',
+            stage: 'review',
+            nextCheck: 'private-check',
+            checks: { main: 'pass', mistake: 'fail' }
+          },
+          { title: 'New idea', stage: 'idea' }
+        ]
+      }
+    }
+  })
+  const calls = v.host.calls.length
+  const before = JSON.stringify(v.persisted)
+  for (const q of ['Did the fix actually work?', 'How do I retest?', 'Is it fixed?']) {
+    await v.type(field, q, { replace: true, submit: true })
+    assert.ok(v.find({ text: 'Check the fix yourself' }), q)
+    assert.ok(v.find({ type: 'Button', text: 'Signup' }))
+    assert.equal(v.find({ text: 'New idea' }), null)
+    assert.equal(v.find({ label: 'Message for your chat' }), null)
+    assert.equal(JSON.stringify(v.tree()).includes('private-check'), false)
+  }
+  await v.press({ text: 'Welcome email' })
+  await v.press({ text: 'Guide my retest' })
+  assert.ok(v.find({ text: 'What happened this time?' }))
+  assert.equal(v.host.calls.length, calls)
+  assert.equal(JSON.stringify(v.persisted), before)
+  await v.unmount()
+})
+
+test('retest distinguishes a disconnected project from a board without failed checks', async () => {
+  for (const selected of [false, true]) {
+    const v = await open(selected)
+    const calls = v.host.calls.length
+    await v.type(field, 'Did the fix actually work?', { submit: true })
+    assert.ok(v.find({ text: selected ? /No failed check/ : /Open your project in Orca/ }))
+    assert.equal(v.find({ text: 'Which task are you checking?' }), null)
+    assert.equal(v.host.calls.length, calls)
+    await v.unmount()
+  }
+})
+
 test('Ask routes only on request, clarifies and never saves or sends', async () => {
   const v = await open()
   const calls = v.host.calls.length

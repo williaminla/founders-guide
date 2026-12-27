@@ -88,7 +88,7 @@ test('failed checks survive reopening without the report or any extra host calls
   await view.toggle({ label: 'It didn’t work' })
   const prepare = { type: 'Button' as const, text: 'Prepare bug report' }
   const actual = { label: 'What happened instead?' }
-  const draft = { label: 'Bug report to copy' }
+  const draft = { label: 'Bug report for your chat' }
   await view.type({ label: 'What did you do?' }, 'Submitted empty form')
   await view.type({ label: 'What did you expect?' }, 'Show a warning')
   assert.ok(view.find(prepare)?.disabled)
@@ -121,6 +121,46 @@ test('failed checks survive reopening without the report or any extra host calls
   assert.ok(again.find(verify)?.disabled)
   assert.deepEqual(again.errors, [])
   await again.unmount()
+})
+
+test('unfinished notes can be completed later and obvious private details block drag', async () => {
+  const view = await mount(panel, {
+    host: planHost(),
+    persisted: {
+      workspace: { checklist: [{ title: 'Signup', stage: 'review', nextCheck: 'private-check' }] }
+    }
+  })
+  const calls = view.host.calls.length
+  const actual = { label: 'What happened instead?' }
+  const prepare = { type: 'Button' as const, text: 'Prepare bug report' }
+  const drag = { text: 'Get ready to drag' }
+  const draft = { label: 'Bug report for your chat' }
+  await view.toggle(guide)
+  await view.select(main, 'fail')
+  await view.toggle({ label: 'It didn’t work' })
+  await view.type(actual, 'Blank page')
+  await view.press({ text: 'Return to Building' })
+  await view.press({ text: 'Keep my report' })
+  await view.toggle({ label: 'My earlier report' })
+  assert.equal(view.find(actual)?.props.value, 'Blank page')
+  assert.ok(view.find(prepare)?.disabled)
+  await view.type({ label: 'What did you do?' }, 'Clicked signup')
+  await view.type({ label: 'What did you expect?' }, 'See a form')
+  await view.type(actual, 'token=example', { replace: true })
+  assert.ok(view.find(prepare)?.disabled)
+  await view.type(actual, 'Blank page', { replace: true })
+  await view.press(prepare)
+  assert.match(String(view.find(draft)?.props.value), /Blank page/)
+  await view.type(draft, 'Check /home/example', { replace: true })
+  assert.ok(view.find(drag)?.disabled)
+  await view.type(draft, 'Please review signup.', { replace: true })
+  await view.press(drag)
+  assert.equal(view.find(draft)?.props.value, 'Please review signup.')
+  await view.press({ text: 'Clear report' })
+  assert.equal(view.find({ label: 'My earlier report' }), null)
+  assert.equal(view.host.calls.length, calls)
+  assert.equal(/Blank page|token=|Please review/.test(JSON.stringify(view.persisted)), false)
+  await view.unmount()
 })
 
 function planHost() {

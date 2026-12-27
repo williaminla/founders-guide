@@ -13,8 +13,8 @@ import {
   Textarea
 } from 'orca'
 import { brief, focusTask, needsInput, type Report } from './briefing'
-import { ChatStart, DraftTransfer, ChatFind } from './draft-transfer'
-import { BuildMentor, MergeCheck } from './build-mentor'
+import { ChatStart, DraftTransfer, ChatFind, sensitive } from './draft-transfer'
+import { BuildMentor, MergeCheck, RetestHelp } from './build-mentor'
 import { append, editDetails, items, update } from './task-board'
 import { BuildWithMe, chooseBuild } from './build-with-me'
 import { failed, saving } from './workspace-save'
@@ -27,8 +27,6 @@ const step = atom('')
 const added = atom<boolean | null>(null)
 const building = atom(false)
 const ready = atom(false)
-const sensitive =
-  /\b(?:sk-|ghp_|github_pat_|bearer\s|[a-z]:[\\/]|(?:password|token|api[_ -]?key)\s*[:=])|(?:^|\s)(?:~?\/|\\\\)\S+/i
 const outcome = atom<'reply' | 'unclear' | null>(null)
 
 export function asking() {
@@ -149,7 +147,6 @@ function ChatDraft({ kind }: { kind: Goal }) {
       <Heading level={2}>{prompts[kind].title}</Heading>
       <DraftTransfer
         text={read(message)}
-        unsafe={sensitive.test(read(message))}
         locked={read(ready)}
         lock={(v) => set(ready, v)}
         edit={(v) => set(message, v.slice(0, 1200))}
@@ -284,18 +281,24 @@ export function AskGuide({
             }}
             onSubmit={ask}
           />
-          <Text muted size="xs">
-            {result === 'merge'
-              ? 'Based on your board only. I can’t see code or approvals.'
-              : 'Draft here, then drag to your project chat. Only you can send it. Leave out private details.'}
-          </Text>
-          {result === 'merge' ? (
+          {result !== 'retest' && (
+            <Text muted size="xs">
+              {result === 'merge'
+                ? 'Based on your board only. I can’t see code or approvals.'
+                : 'Draft here, then drag to your project chat. Only you can send it. Leave out private details.'}
+            </Text>
+          )}
+          {result === 'merge' || result === 'retest' ? (
             <>
-              <MergeCheck
-                connected={!!workspace}
-                draft={() => choose('mergeReview', '')}
-                open={startTask}
-              />
+              {result === 'retest' ? (
+                <RetestHelp connected={!!workspace} open={startTask} />
+              ) : (
+                <MergeCheck
+                  connected={!!workspace}
+                  draft={() => choose('mergeReview', '')}
+                  open={startTask}
+                />
+              )}
               <Button variant="ghost" size="sm" onPress={clearAsk}>
                 Clear
               </Button>
